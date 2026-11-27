@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets and local config (never commit)
+.env
+*.local.json
+
+# Run artefacts (large / regenerated); curated results live in results/
+runner/results/
+runner/shots/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
