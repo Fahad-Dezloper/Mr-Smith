@@ -347,11 +347,12 @@ def make_video(outdir: Path) -> str | None:
 
     def leg(i: int) -> str:
         return (f"[{i}:v]setpts=PTS/4,scale=640:-2,tpad=stop_mode=clone:stop_duration=120[s{i}];"
-                f"[{i + n}:v]scale=640:56[b{i}];[b{i}][s{i}]vstack=inputs=2:shortest=1[v{i}]")
+                f"[{i + n}:v]scale=640:56[b{i}];[b{i}][s{i}]vstack=inputs=2:shortest=1,"
+                f"pad=iw+4:ih+4:2:2:color=0xc8c8c8,pad=iw+32:ih+32:16:16:color=white[v{i}]")  # each site in its own box
 
     dur = max(x["seconds"] for x in pick) / 4 + 2
     mp4, gif = outdir / "before-after.mp4", outdir / "before-after.gif"
-    fc = ";".join(leg(i) for i in range(n)) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"hstack=inputs={n},pad=iw+8:ih+8:4:4:color=0x141413[v]"
+    fc = ";".join(leg(i) for i in range(n)) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"hstack=inputs={n},pad=iw+16:ih:8:0:color=white[v]"
     inputs = [x for a in pick for x in ("-i", a["video"])] + [x for f in banners for x in ("-loop", "1", "-i", f)]
     r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", fc,
                         "-map", "[v]", "-t", f"{dur:.1f}", "-r", "24", "-pix_fmt", "yuv420p", str(mp4)], capture_output=True, text=True)

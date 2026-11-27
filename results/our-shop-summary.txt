@@ -1,0 +1,5 @@
+Before Mr. Smith: agent score 74/100. 4 of 4 agents finished, using 283,551 tokens and 17 steps on average.
+After Mr. Smith: agent score 95/100. 4 of 4 agents finished, using 160,138 tokens and 12 steps on average.
+After Mr. Smith beats Before Mr. Smith: 44% fewer tokens, 29% fewer steps.
+Screenshot agents: 2 of 2 finished on Before Mr. Smith (411,385 tokens each); 2 of 2 finished on After Mr. Smith (246,154 tokens each).
+Text agents: 2 of 2 finished on Before Mr. Smith (155,716 tokens each); 2 of 2 finished on After Mr. Smith (74,121 tokens each).

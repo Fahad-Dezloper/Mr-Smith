@@ -1,7 +1,0 @@
-Messy shop: agent score 74/100. 4 of 4 agents finished, using 283,551 tokens and 17 steps on average.
-Agent-friendly shop: agent score 95/100. 4 of 4 agents finished, using 160,138 tokens and 12 steps on average.
-Winner: Agent-friendly shop: 44% fewer tokens, 29% fewer steps.
-Screenshot agents: 2 of 2 finished on Messy shop, 2 of 2 on Agent-friendly shop. Tokens per finish: 411,385 vs 246,154.
-Text agents: 2 of 2 finished on Messy shop, 2 of 2 on Agent-friendly shop. Tokens per finish: 155,716 vs 74,121.
-Flagsmith counted 4 agents on site A and 4 on site B. It gives its verdict once each site has 50 agents.
-Before/after video: /Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/before-after.mp4

@@ -38,7 +38,10 @@ Hacking this idea for **Toggle Wars**.
 Flagsmith runs self-hosted in Docker.
 
 ## The experiments
-Some agents read the page as text (like Claude Code). Others look at screenshots of it (like ChatGPT agent). We test both. *Tokens are what an agent pays the AI to think: fewer is cheaper and faster.*
+Some agents read the page as text (like Claude Code). Others look at screenshots of it (like ChatGPT agent). We test both.
+
+- **Tokens** are what an agent pays the AI to think. Fewer is cheaper and faster.
+- **Agent score:** an agent that finishes gets 50 points, plus up to 50 more for using few tokens. An agent that gives up gets 0. A site's score is the average.
 
 ### Experiment 1: real sites, book a stay in Goa
 > **Prompt:** Find a place to stay in Goa, India for 2 adults, checking in on 20 December 2026 and checking out on 22 December 2026. Tell me the name and the total price of the first place in the search results.
