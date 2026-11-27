@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 PY = str(HERE.parent / ".venv" / "bin" / "python")
 BROWSE = str(HERE / "browse.py")
 SHOTS = HERE / "shots"
-PORT = 47111
+PORT = 47111  # overridable with --port so two harnesses can run at once
 SHOP = "http://localhost:5179/shop/index.html"
 VIEWPORT = {"width": 1280, "height": 800}
 TASK = ("Buy one pair of Feature Flag Socks in size M from this online shop. "
@@ -156,7 +156,7 @@ async def run_one(i: int, args, browser, http: httpx.AsyncClient, run_tag: str) 
     variant = await page.evaluate("() => document.documentElement.dataset.variant")
     sessions[uid] = {"uid": uid, "page": page, "harness": args.harness, "actions": 0, "n": 0}
 
-    env = {**os.environ, "AGENT_SESSION": uid, "AGENT_BROWSE_PORT": str(PORT)}
+    env = {**os.environ, "AGENT_SESSION": uid, "AGENT_BROWSE_PORT": str(args.port)}
     proc = await asyncio.create_subprocess_exec(*claude_cmd(args), cwd=str(HERE), env=env,
                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     try:
@@ -202,6 +202,7 @@ async def main() -> None:
     p.add_argument("--max-budget", type=float, default=1.0, help="per-run USD cap passed to claude -p")
     p.add_argument("--timeout", type=int, default=900)
     p.add_argument("--key", default=os.environ.get("FLAGSMITH_ENV_KEY"))
+    p.add_argument("--port", type=int, default=PORT, help="local port for browse.py commands")
     p.add_argument("--events-url", default="http://localhost:8000/api/v1/events/")
     args = p.parse_args()
     if not args.key:
@@ -215,7 +216,7 @@ async def main() -> None:
     run_tag = secrets.token_hex(2)
     out = HERE / "results" / f"{args.harness}-{run_tag}.jsonl"
     out.parent.mkdir(exist_ok=True)
-    server = await asyncio.start_server(handle, "127.0.0.1", PORT)
+    server = await asyncio.start_server(handle, "127.0.0.1", args.port)
     sem = asyncio.Semaphore(args.concurrency)
     rows: list[dict] = []
     async with async_playwright() as pw, httpx.AsyncClient(timeout=20) as http:

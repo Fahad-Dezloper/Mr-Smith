@@ -242,7 +242,7 @@ function cookieBanner() {
       if ((flag && flag.variant === 'agent_ready') || flagsmith.getValue(FEATURE) === 'agent_ready') variant = 'agent_ready';
       if (variant === 'agent_ready') {
         const sp = flagsmith.getExperimentFlag(SIZE_FEATURE); // experiment 2 exposure (agents only)
-        if (sp && sp.variant === 'buttons') variant = 'agent_ready_v2';
+        if ((sp && sp.variant === 'buttons') || flagsmith.getValue(SIZE_FEATURE) === 'buttons') variant = 'agent_ready_v2'; // or shipped
       }
     } catch (e) { console.warn('Flagsmith unavailable, using classic', e); }
   } else if (['agent_ready', 'agent_ready_v2'].includes(params.get('variant'))) {
