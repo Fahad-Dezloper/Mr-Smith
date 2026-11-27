@@ -74,13 +74,6 @@ Booking.com's search never loaded for screenshot agents. Airbnb's suggestion lis
 
 We also ran 200 agents on this shop in two Flagsmith experiments. Flagsmith was 99.99% sure the final version cuts tokens, by 45%, and we shipped it with Flagsmith. [Watch it move](docs/before-after.gif) · [Full details and raw data](EXPERIMENTS.md#experiment-2-our-shop-before-and-after-mr-smith)
 
-## See it live
-![The live page: every agent's screen, steps, screenshots and tokens while it works](docs/live-page.png)
-
-*The live page during a run. Every agent's screen, steps, screenshots and tokens, as it works.*
-
-Full demo video: *coming soon*
-
 ## Try it yourself: one command
 You need Docker and [Claude Code](https://claude.com/claude-code), logged in. Paste this into your terminal:
 ```bash
