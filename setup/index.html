@@ -38,19 +38,19 @@ const METRICS = [
 
 async function setup() {
   const creds = await fetch('./credentials.local.json').then((r) => r.json());
-  try { token = (await call('POST', 'auth/login/', { email: creds.email, password: creds.password })).key; log('✓ signed in'); }
-  catch { token = (await call('POST', 'auth/users/', { email: creds.email, password: creds.password, re_password: creds.password, first_name: 'Agent', last_name: 'AB' })).key; log('✓ created admin'); }
+  try { token = (await call('POST', 'auth/login/', { email: creds.email, password: creds.password })).key; log('signed in'); }
+  catch { token = (await call('POST', 'auth/users/', { email: creds.email, password: creds.password, re_password: creds.password, first_name: 'Agent', last_name: 'AB' })).key; log('created admin'); }
   // Free plan allows one project per organisation, so use a dedicated organisation.
   const org = list(await call('GET', 'organisations/')).find((o) => o.name === 'Agent AB') || await call('POST', 'organisations/', { name: 'Agent AB' });
   const project = list(await call('GET', `projects/?organisation=${org.id}`)).find((p) => p.name === 'Toggle Supply Co.') || await call('POST', 'projects/', { name: 'Toggle Supply Co.', organisation: org.id });
-  log(`✓ project ${project.id}`);
+  log(`project ${project.id}`);
   const env = list(await call('GET', `environments/?project=${project.id}`)).find((e) => e.name === 'Production') || await call('POST', 'environments/', { name: 'Production', project: project.id });
-  log(`✓ environment key=${env.api_key}`);
+  log(`environment key=${env.api_key}`);
 
   let seg = list(await call('GET', `projects/${project.id}/segments/`)).find((s) => s.name === 'ai_agents');
   if (!seg) seg = await call('POST', `projects/${project.id}/segments/`, { name: 'ai_agents', description: 'Visitors passively detected as AI agents / automation', project: project.id,
     rules: [{ type: 'ALL', rules: [{ type: 'ANY', rules: [], conditions: [{ property: 'actor', operator: 'EQUAL', value: 'agent' }] }], conditions: [] }] });
-  log(`✓ segment ai_agents (${seg.id})`);
+  log(`segment ai_agents (${seg.id})`);
 
   let feature = list(await call('GET', `projects/${project.id}/features/?search=agent_experience`)).find((f) => f.name === 'agent_experience');
   if (!feature) feature = await call('POST', `projects/${project.id}/features/`, { name: 'agent_experience', type: 'MULTIVARIATE', initial_value: 'classic', default_enabled: true, description: 'Which checkout experience AI agents get',
@@ -60,11 +60,11 @@ async function setup() {
     const { id, uuid, ...rest } = opt; // nested create drops `key`; PATCH 500s — PUT the full object (Flagsmith bugs we found)
     opt = await call('PUT', `projects/${project.id}/features/${feature.id}/mv-options/${id}/`, { ...rest, feature: feature.id, key: 'agent_ready' });
   }
-  log(`✓ flag agent_experience, variant key ${opt.key}`);
+  log(`flag agent_experience, variant key ${opt.key}`);
 
   if (!list(await call('GET', `environments/${env.api_key}/warehouse-connections/`)).length)
     await call('POST', `environments/${env.api_key}/warehouse-connections/`, { warehouse_type: 'postgres', config: { source: 'flagsmith_database' } });
-  log('✓ warehouse: Flagsmith database');
+  log('warehouse: Flagsmith database');
 
   const existing = list(await call('GET', `environments/${env.api_key}/experiment-metrics/`));
   const metrics = [];
@@ -72,7 +72,7 @@ async function setup() {
     const found = existing.find((x) => x.name === m.name) || await call('POST', `environments/${env.api_key}/experiment-metrics/`, { name: m.name, aggregation: m.aggregation, direction: m.direction, definition: { version: 1, event: m.event } });
     metrics.push({ metric: found.id, expected_direction: m.expected });
   }
-  log(`✓ ${metrics.length} metrics`);
+  log(`${metrics.length} metrics`);
 
   let exp = list(await call('GET', `environments/${env.api_key}/experiments/`)).find((x) => (x.feature?.id ?? x.feature) === feature.id); // includes a completed one (experiment 2 completes it)
   if (!exp) exp = await call('POST', `environments/${env.api_key}/experiments/`, {
@@ -83,9 +83,9 @@ async function setup() {
       multivariate_feature_state_values: [{ multivariate_feature_option: opt.id, percentage_allocation: 50 }],
       audience: { match: 'any', segment_ids: [seg.id] } },
   });
-  if (exp.status === 'completed') log('✓ experiment 1 completed');
-  else if (exp.status !== 'running') { await call('POST', `environments/${env.api_key}/experiments/${exp.id}/start/`); log('✓ experiment started'); }
-  else log('✓ experiment running');
+  if (exp.status === 'completed') log('experiment 1 completed');
+  else if (exp.status !== 'running') { await call('POST', `environments/${env.api_key}/experiments/${exp.id}/start/`); log('experiment started'); }
+  else log('experiment running');
 
   const out = { apiBase: API, envKey: env.api_key, experimentId: exp.id, projectId: project.id };
   localStorage.setItem('agent-ab-config', JSON.stringify(out));
@@ -102,8 +102,8 @@ async function setupExperiment2() {
   if (exp1 && exp1.status !== 'completed') {
     window.__exp1Results = await call('GET', `environments/${envKey}/experiments/${exp1.id}/results/`).catch(() => null);
     await call('POST', `environments/${envKey}/experiments/${exp1.id}/complete/`, { rollout_decision: 'variant', rollout_variant: ready.id });
-    log('✓ experiment 1 completed: agent_ready shipped');
-  } else log('✓ experiment 1 already completed');
+    log('experiment 1 completed: agent_ready shipped');
+  } else log('experiment 1 already completed');
 
   const seg = list(await call('GET', `projects/${projectId}/segments/`)).find((s) => s.name === 'ai_agents');
   let f2 = list(await call('GET', `projects/${projectId}/features/?search=size_picker`)).find((f) => f.name === 'size_picker');
@@ -114,7 +114,7 @@ async function setupExperiment2() {
     const { id, uuid, ...rest } = opt; // same Flagsmith workaround as above
     opt = await call('PUT', `projects/${projectId}/features/${f2.id}/mv-options/${id}/`, { ...rest, feature: f2.id, key: 'buttons' });
   }
-  log(`✓ flag size_picker, variant key ${opt.key}`);
+  log(`flag size_picker, variant key ${opt.key}`);
 
   const all = list(await call('GET', `environments/${envKey}/experiment-metrics/`));
   const metrics = METRICS.map((m) => ({ metric: all.find((x) => x.name === m.name).id, expected_direction: m.expected }));
@@ -127,14 +127,14 @@ async function setupExperiment2() {
       multivariate_feature_state_values: [{ multivariate_feature_option: opt.id, percentage_allocation: 50 }],
       audience: { match: 'any', segment_ids: [seg.id] } },
   });
-  if (exp2.status !== 'running') { await call('POST', `environments/${envKey}/experiments/${exp2.id}/start/`); log('✓ experiment 2 started'); }
-  else log('✓ experiment 2 running');
+  if (exp2.status !== 'running') { await call('POST', `environments/${envKey}/experiments/${exp2.id}/start/`); log('experiment 2 started'); }
+  else log('experiment 2 running');
   window.__setup2 = { ...window.__setup, experiment2Id: exp2.id };
   localStorage.setItem('agent-ab-config', JSON.stringify(window.__setup2));
   log('\nExperiment 2:\n' + JSON.stringify(window.__setup2, null, 2));
 }
-document.getElementById('go2').onclick = () => setupExperiment2().catch((e) => log('✗ ' + e.message));
-document.getElementById('go').onclick = () => setup().catch((e) => log('✗ ' + e.message));
+document.getElementById('go2').onclick = () => setupExperiment2().catch((e) => log('error: ' + e.message));
+document.getElementById('go').onclick = () => setup().catch((e) => log('error: ' + e.message));
 if (location.hash === '#auto') document.getElementById('go').click();
 if (location.hash === '#exp2') document.getElementById('go2').click();
 </script>

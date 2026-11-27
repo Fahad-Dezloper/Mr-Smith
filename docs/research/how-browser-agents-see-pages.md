@@ -73,19 +73,19 @@ Every AX node with a DOM backend id gets `[frame-backendId]`. Generic nodes are 
 
 | Probe element | **Ours (`SNAPSHOT_JS`)** | **Playwright MCP (ai)** | **Claude in Chrome `interactive`** |
 |---|---|---|---|
-| native `<button>` | ✔ | ✔ button | ✔ button |
-| div `cursor:pointer` + `onclick` attr | ✔ div | ✔ generic `[cursor=pointer]` | ✔ generic (via onclick attr) |
-| div with addEventListener only | ✘ | ref, no hint | ✘ |
-| div `cursor:pointer` only | ✔ | ✔ `[cursor=pointer]` | ✘ |
-| "card" div (pointer) with spans inside | ✔ "Card Pay now icon" | ✔ `[cursor=pointer]` | ✘ |
-| `role=button tabindex=0` div | ✔ div | ✔ button | ✔ button |
-| icon `<span aria-label="Close banner">×` (pointer) | ✔ "Close banner" | ✘ (bare text "×") | ✘ |
-| wrapped checkbox | ✔ "Accept terms" | ✔ "Accept terms" | ✔ but named **"on"** |
-| custom dropdown trigger (pointer div) | ✔ | ref, hint lost by unwrapping | ✔ (onclick attr) |
-| CSS-hover menu | trigger only | trigger only | ✘ |
-| shadow-DOM button | **✘** | ✔ | **✘** |
-| iframe button | **✘** | ✔ (`f1e2`) | ✘ |
-| below-the-fold button | ✔ | ✔ | ✘ (viewport filter) |
+| native `<button>` | yes | yes, as button | yes, as button |
+| div `cursor:pointer` + `onclick` attr | yes, as div | yes, as generic `[cursor=pointer]` | yes, as generic (via onclick attr) |
+| div with addEventListener only | no | ref, no hint | no |
+| div `cursor:pointer` only | yes | yes: `[cursor=pointer]` | no |
+| "card" div (pointer) with spans inside | yes: "Card Pay now icon" | yes: `[cursor=pointer]` | no |
+| `role=button tabindex=0` div | yes, as div | yes, as button | yes, as button |
+| icon `<span aria-label="Close banner">×` (pointer) | yes: "Close banner" | no (bare text "×") | no |
+| wrapped checkbox | yes: "Accept terms" | yes: "Accept terms" | yes, but named **"on"** |
+| custom dropdown trigger (pointer div) | yes | ref, hint lost by unwrapping | yes (onclick attr) |
+| CSS-hover menu | trigger only | trigger only | no |
+| shadow-DOM button | **no** | yes | **no** |
+| iframe button | **no** | yes (`f1e2`) | no |
+| below-the-fold button | yes | yes | no (viewport filter) |
 | elements under the cookie overlay | listed as clickable | listed | listed |
 | kind/role vocabulary | HTML tag (`div`, `span`) | ARIA role | ARIA-ish role |
 | page text | 25 h1/p/li snippets | full text tree | none in interactive mode (separate `get_page_text`) |
