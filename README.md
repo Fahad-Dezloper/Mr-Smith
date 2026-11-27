@@ -39,6 +39,7 @@ Flagsmith's Bayesian engine then tells you whether the agent-ready version wins,
 | Segment `ai_agents` | `setup/index.html` |
 | Multivariate flag `agent_experience` with variant key `agent_ready` | `setup/index.html` |
 | Experiment with hypothesis, 4 metrics, audience = segment, 50/50 split | `setup/index.html` |
+| Completing an experiment with rollout decision *variant* (ship the winner), then a follow-up experiment on a second flag `size_picker` | `setup/index.html` (experiment 2) |
 | `getExperimentFlag` (exposure), `trackEvent` (metrics) | `shop/app.js` |
 | Raw Events API (`/v1/events`) for runtime-reported `agent_tokens` | `runner/run_claude_code_agents.py` |
 | Results API (Bayesian lift and chance to win) | read after the run |
@@ -89,6 +90,15 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/
 
 Then open the experiment in Flagsmith and refresh the results.
 
+**Experiment 2:**
+1. Click **Run experiment 2 setup** on the same page. It ships `agent_ready` and starts the `size_picker` experiment.
+2. Run both harnesses again. To run them at the same time, give each its own `--port`:
+
+```bash
+.venv/bin/python runner/run_claude_code_agents.py --harness aria       --runs 60 --model haiku
+.venv/bin/python runner/run_claude_code_agents.py --harness screenshot --runs 60 --model haiku --port 47112
+```
+
 ## The agents: modelled on how real agents see pages
 We first researched how production agents perceive pages, reading open-source code where available. The full write-up is [docs/research/how-browser-agents-see-pages.md](docs/research/how-browser-agents-see-pages.md).
 
@@ -99,21 +109,36 @@ We first researched how production agents perceive pages, reading open-source co
 
 Each agent is a `claude -p` session whose **only** permitted tool is `runner/browse.py`, which controls its own tab. The prompt contains just the task, with no hints about pop-ups or the site.
 
-## Results (batch 1: 80 real Claude agents)
-| Harness | Completion (classic → agent_ready) | Tokens per purchase | Time |
+## Results: two experiments, 200 real Claude agents
+**Experiment 1: classic vs agent_ready (80 runs).**
+- **Accessibility-tree agents** (like Playwright MCP) spent **51% fewer tokens** on agent_ready and stopped failing on the `div` cookie modal.
+- **Screenshot agents** (like computer use) did slightly *worse*: a native `<select>` never shows its options in a screenshot.
+- Lesson: "agent-ready" depends on how the agent sees the page, so test it.
+
+**We shipped agent_ready with the same flag, then ran experiment 2 on what broke.**
+
+**Experiment 2: dropdown vs visible size buttons (120 runs).** Flagsmith's own Bayesian verdict:
+
+| Metric | Lift with buttons | Chance to win |
+|---|---|---|
+| **Agent LLM tokens** | **−45%** (CI −58% to −33%) | **>99.99%** |
+| Time to purchase | −17% | 99.8% |
+| Task completed | +2% | 71% |
+
+- **Screenshot agents:** buttons halved their cost (406k → 212k tokens per purchase).
+- **Accessibility-tree agents:** buttons cost them nothing (73k → 73k).
+- **Shipped:** `buttons` went out through the same flag.
+
+| Tokens per purchase | classic | agent_ready | + size buttons (shipped) |
 |---|---|---|---|
-| **Accessibility tree** (like Playwright MCP) | 81% → **100%** | **−51%** (CI −57% to −47%) | **−45%** |
-| **Screenshot** (like computer use) | 100% → 89% | +8% (not significant) | −6% |
+| Accessibility-tree agent | 148,509 | 72,833 | 73,329 |
+| Screenshot agent | 356,429 | 385,904 | **211,799** |
 
-- **Accessibility-tree agents:** the blocking cookie modal built from `div`s made 3 of 16 classic runs fail. On agent_ready these agents spent half the tokens.
-- **Screenshot agents:** the native `<select>` we added for "accessibility" is invisible in screenshots, so vision agents got stuck on the size picker.
-- **Lesson:** agent-readiness depends on *how* the agent sees the page, so test it, don't assume it. The next experiment is `agent_ready_v2`, with visible size buttons.
-
-Flagsmith's raw means agree (tokens 254k → 194k, time 64s → 44s). Its Bayesian verdict needs 50 identities per arm, and we had 41 and 47. Full write-up: [results/RESULTS.md](results/RESULTS.md).
+Full write-up: [results/RESULTS.md](results/RESULTS.md).
 
 ## Honest limits
 - **Detection misses many real agents.** Passive detection catches automation and agents that declare themselves. It misses agents running in a person's own browser (Atlas, Comet, Edge Copilot) and stealth cloud browsers. The agent-ready changes are ordinary accessibility improvements, so you can also roll them out to everyone with the same flag.
-- **Scope:** one shop, one task, one model, two harnesses, about 20 runs per arm. Completion can't be powered at this N, so it's reported with intervals.
+- **Scope:** one shop, one task, one model (Haiku), two harnesses, 20 to 34 runs per arm per harness. Completion can't be powered at this N, so it's reported with intervals.
 - **Variants change several things at once,** so the result is about the bundle of fixes.
 - **Classic needs 3 more clicks** on its shortest path, so we report **excess steps** beyond each variant's shortest path.
 

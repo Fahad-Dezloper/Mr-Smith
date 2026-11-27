@@ -1,0 +1,50 @@
+120 runs from 2 file(s)
+
+=== harness: aria ===
+  agent_ready    n=26  completed 26/26 (100%, 95% CI 87%-100%)
+                 excess steps over shortest path: mean 0.0 (CI 0.0-0.0), median 0.0
+                 tokens per successful purchase:  mean 73,273 (CI 73,097-73,443), median 73,348
+                 tokens per run (incl. failures): mean 73,273
+                 seconds per purchase:            mean 41, median 41
+  agent_ready_v2 n=34  completed 34/34 (100%, 95% CI 90%-100%)
+                 excess steps over shortest path: mean 0.0 (CI 0.0-0.0), median 0.0
+                 tokens per successful purchase:  mean 73,329 (CI 72,134-74,289), median 74,374
+                 tokens per run (incl. failures): mean 73,329
+                 seconds per purchase:            mean 44, median 44
+  agent_ready_v2 - agent_ready, excess steps  : +0.0 (+nan%), 95% CI +0.0 to +0.0, P(agent_ready_v2 lower) = 0%
+  agent_ready_v2 - agent_ready, tokens/success: +56.7 (+0%), 95% CI -1,103.7 to +1,013.0, P(agent_ready_v2 lower) = 42%
+  agent_ready_v2 - agent_ready, tokens/run    : +56.7 (+0%), 95% CI -1,139.9 to +1,009.0, P(agent_ready_v2 lower) = 43%
+  agent_ready_v2 - agent_ready, seconds       : +2.8 (+7%), 95% CI +1.9 to +3.8, P(agent_ready_v2 lower) = 0%
+
+=== harness: screenshot ===
+  agent_ready    n=31  completed 30/31 (97%, 95% CI 84%-99%)
+                 excess steps over shortest path: mean 6.4 (CI 6.1-6.8), median 6.0
+                 tokens per successful purchase:  mean 406,015 (CI 374,602-441,526), median 411,117
+                 tokens per run (incl. failures): mean 401,768
+                 seconds per purchase:            mean 86, median 84
+  agent_ready_v2 n=29  completed 29/29 (100%, 95% CI 88%-100%)
+                 excess steps over shortest path: mean 3.0 (CI 3.0-3.0), median 3
+                 tokens per successful purchase:  mean 211,799 (CI 204,984-218,813), median 215,952
+                 tokens per run (incl. failures): mean 211,799
+                 seconds per purchase:            mean 66, median 66
+  agent_ready_v2 - agent_ready, excess steps  : -3.4 (-53%), 95% CI -3.8 to -3.1, P(agent_ready_v2 lower) = 100%
+  agent_ready_v2 - agent_ready, tokens/success: -194,216.0 (-48%), 95% CI -230,192.3 to -162,191.0, P(agent_ready_v2 lower) = 100%
+  agent_ready_v2 - agent_ready, tokens/run    : -189,968.3 (-47%), 95% CI -224,148.6 to -157,246.4, P(agent_ready_v2 lower) = 100%
+  agent_ready_v2 - agent_ready, seconds       : -19.7 (-23%), 95% CI -23.9 to -15.8, P(agent_ready_v2 lower) = 100%
+
+=== harness: all harnesses pooled (what Flagsmith sees) ===
+  agent_ready    n=57  completed 56/57 (98%, 95% CI 91%-100%)
+                 excess steps over shortest path: mean 3.4 (CI 2.6-4.3), median 5.5
+                 tokens per successful purchase:  mean 251,528 (CI 206,135-298,963), median 298,807
+                 tokens per run (incl. failures): mean 251,928
+                 seconds per purchase:            mean 65, median 76
+  agent_ready_v2 n=63  completed 63/63 (100%, 95% CI 94%-100%)
+                 excess steps over shortest path: mean 1.4 (CI 1.0-1.8), median 0
+                 tokens per successful purchase:  mean 137,069 (CI 119,160-154,084), median 74,795
+                 tokens per run (incl. failures): mean 137,069
+                 seconds per purchase:            mean 54, median 48
+  agent_ready_v2 - agent_ready, excess steps  : -2.0 (-60%), 95% CI -3.0 to -1.1, P(agent_ready_v2 lower) = 100%
+  agent_ready_v2 - agent_ready, tokens/success: -114,458.1 (-46%), 95% CI -166,413.4 to -63,977.2, P(agent_ready_v2 lower) = 100%
+  agent_ready_v2 - agent_ready, tokens/run    : -114,858.3 (-46%), 95% CI -163,617.3 to -65,437.7, P(agent_ready_v2 lower) = 100%
+  agent_ready_v2 - agent_ready, seconds       : -10.8 (-17%), 95% CI -17.7 to -4.3, P(agent_ready_v2 lower) = 100%
+

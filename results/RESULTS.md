@@ -48,3 +48,48 @@ Flagsmith still shows **"collecting data"**. It computes a chance to win only on
 - About 20 runs per arm per harness. Completion intervals are wide.
 - Several UI changes are bundled into each variant.
 - Passive detection would miss many real-world agents; see `docs/EXPERIMENT.md`.
+
+---
+
+# Results: experiment 2, visible size buttons (pre-registered)
+
+**Setup:**
+- Experiment 1 was completed in Flagsmith, shipping `agent_ready` with the same flag.
+- A new flag `size_picker` A/B tested the native `<select>` (control) against visible, labelled size buttons (`buttons`).
+- 120 Claude Haiku runs, 60 per harness. The design is in `docs/EXPERIMENT.md`.
+- Raw rows are in `exp2-*.jsonl`, our analysis is in `exp2-analysis.txt`, and Flagsmith's output is in `exp2-flagsmith-results.json`.
+
+## Flagsmith's verdict (its Bayesian engine, 59 vs 65 identities)
+| Metric | dropdown | buttons | Lift (95% CI) | Chance to win |
+|---|---|---|---|---|
+| **Agent LLM tokens** (primary) | 243,388 | 132,852 | **−45%** (−58% to −33%) | **>99.99%** |
+| Time to purchase | 51.9 s | 42.8 s | −17% (−29% to −5%) | 99.8% |
+| Steps to purchase | 12.7 | 12.0 | −6% (−15% to +4%) | 88% |
+| Task completed | 56/59 | 63/65 | +2% (−5% to +10%) | 71% |
+
+The pre-registered rule was "ship if chance to win on tokens is above 95% and completion is not worse in either harness". Both conditions held, so **`buttons` was shipped** by completing the experiment with rollout decision *variant*.
+
+Flagsmith's completion rate counts every exposed identity, including the 4 setup checks that never tried to buy. Of the 120 real runs, 119 completed.
+
+## By harness (our analysis)
+| | Accessibility tree: dropdown → buttons | Screenshot: dropdown → buttons |
+|---|---|---|
+| Completed | 26/26 → 34/34 | 30/31 → **29/29** |
+| Tokens per purchase | 73,273 → 73,329 (**no change**) | 406,015 → **211,799 (−48%**, CI −57% to −40%) |
+| Extra steps beyond shortest path | 0 → 0 | 6.4 → **3.0** |
+| Seconds per purchase | 41 → 44 | 86 → **66 (−23%)** |
+
+**The fix worked exactly where batch 1 said it would.**
+- **Screenshot agents:** buttons halved their cost. The one dropdown failure repeated batch 1's: the agent "could not select size M" because the option list never showed in a screenshot.
+- **Accessibility-tree agents:** the buttons cost them nothing.
+
+## The whole story
+| | classic | agent_ready (exp 1 winner) | agent_ready + buttons (exp 2 winner) |
+|---|---|---|---|
+| Accessibility-tree agent, tokens per purchase | 148,509 | 72,833 | 73,329 |
+| Screenshot agent, tokens per purchase | 356,429 | 385,904 | **211,799** |
+
+- **Accessibility-tree agents** went from classic to the shipped site at about **−51%** tokens.
+- **Screenshot agents** went from classic to the shipped site at about **−41%** tokens.
+
+These cross-experiment comparisons are descriptive, because the batches ran at different times.
