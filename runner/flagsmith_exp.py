@@ -1,0 +1,173 @@
+"""Flagsmith side of Mr. Smith: set up the project once, then one experiment per comparison.
+
+Each comparison gets its own multivariate flag whose value IS the site URL:
+control = site A, variant = site B. Flagsmith's experiment (audience: the
+ai_agents segment, 50/50) decides which site each agent visits. We record the
+exposure and the four metrics with Flagsmith's events API, exactly like the
+JS SDK does, and read Flagsmith's own verdict at the end.
+"""
+from __future__ import annotations
+
+import json
+import secrets
+import time
+from pathlib import Path
+
+import httpx
+
+ROOT = Path(__file__).resolve().parent.parent
+CREDS = ROOT / "setup" / "credentials.local.json"
+CONFIG = ROOT / "runner" / "config.local.json"
+
+METRICS = [
+    {"name": "Agent steps to purchase", "aggregation": "mean", "direction": "down", "event": "agent_steps", "expected": "decrease", "key": "steps"},
+    {"name": "Task completed", "aggregation": "occurrence", "direction": "up", "event": "task_completed", "expected": "increase", "key": "finished"},
+    {"name": "Time to purchase (ms)", "aggregation": "mean", "direction": "down", "event": "time_to_purchase_ms", "expected": "decrease", "key": "time"},
+    {"name": "Agent LLM tokens", "aggregation": "mean", "direction": "down", "event": "agent_tokens", "expected": "decrease", "key": "tokens"},
+]
+
+
+def _list(d):
+    return d if isinstance(d, list) else d.get("results", [])
+
+
+class Flagsmith:
+    def __init__(self, base: str = "http://localhost:8000"):
+        self.base = base.rstrip("/")
+        self.api = self.base + "/api/v1/"
+        self.http = httpx.Client(timeout=30)
+        self.token = None
+
+    # ---------- admin API ----------
+    def call(self, method: str, path: str, body=None):
+        h = {"Authorization": f"Token {self.token}"} if self.token else {}
+        r = self.http.request(method, self.api + path, json=body, headers=h)
+        if r.status_code >= 400:
+            raise RuntimeError(f"{method} {path} -> {r.status_code} {r.text[:300]}")
+        return r.json() if r.content else None
+
+    def alive(self) -> bool:
+        try:
+            return self.http.get(self.base + "/health", timeout=3).status_code == 200
+        except httpx.HTTPError:
+            return False
+
+    def login(self):
+        if not CREDS.exists():  # first run: a local test admin, gitignored
+            CREDS.write_text(json.dumps({"email": "admin@example.test", "password": secrets.token_urlsafe(16)}))
+        c = json.loads(CREDS.read_text())
+        try:
+            self.token = self.call("POST", "auth/login/", {"email": c["email"], "password": c["password"]})["key"]
+        except RuntimeError:
+            self.token = self.call("POST", "auth/users/", {"email": c["email"], "password": c["password"], "re_password": c["password"],
+                                                          "first_name": "Mr", "last_name": "Smith"})["key"]
+
+    def setup_base(self):
+        """Project, environment, ai_agents segment, warehouse and the 4 metrics. Safe to re-run."""
+        self.login()
+        org = next((o for o in _list(self.call("GET", "organisations/")) if o["name"] == "Agent AB"), None) \
+            or self.call("POST", "organisations/", {"name": "Agent AB"})
+        proj = next((p for p in _list(self.call("GET", f"projects/?organisation={org['id']}")) if p["name"] == "Toggle Supply Co."), None) \
+            or self.call("POST", "projects/", {"name": "Toggle Supply Co.", "organisation": org["id"]})
+        env = next((e for e in _list(self.call("GET", f"environments/?project={proj['id']}")) if e["name"] == "Production"), None) \
+            or self.call("POST", "environments/", {"name": "Production", "project": proj["id"]})
+        self.project, self.env_key = proj["id"], env["api_key"]
+        seg = next((s for s in _list(self.call("GET", f"projects/{proj['id']}/segments/")) if s["name"] == "ai_agents"), None)
+        if not seg:
+            seg = self.call("POST", f"projects/{proj['id']}/segments/", {
+                "name": "ai_agents", "description": "Visitors detected as AI agents", "project": proj["id"],
+                "rules": [{"type": "ALL", "rules": [{"type": "ANY", "rules": [], "conditions": [
+                    {"property": "actor", "operator": "EQUAL", "value": "agent"}]}], "conditions": []}]})
+        self.segment = seg["id"]
+        if not _list(self.call("GET", f"environments/{self.env_key}/warehouse-connections/")):
+            self.call("POST", f"environments/{self.env_key}/warehouse-connections/",
+                      {"warehouse_type": "postgres", "config": {"source": "flagsmith_database"}})
+        have = _list(self.call("GET", f"environments/{self.env_key}/experiment-metrics/"))
+        self.metric_ids = {}
+        for m in METRICS:
+            found = next((x for x in have if x["name"] == m["name"]), None) or self.call(
+                "POST", f"environments/{self.env_key}/experiment-metrics/",
+                {"name": m["name"], "aggregation": m["aggregation"], "direction": m["direction"], "definition": {"version": 1, "event": m["event"]}})
+            self.metric_ids[m["key"]] = found["id"]
+        if not CONFIG.exists():
+            CONFIG.write_text(json.dumps({"envKey": self.env_key}))
+
+    def start_experiment(self, tag: str, url_a: str, url_b: str, task: str) -> dict:
+        """A new flag (value = the URL to visit) and a running experiment for agents only."""
+        name = f"mr_smith_{tag}"
+        f = self.call("POST", f"projects/{self.project}/features/", {
+            "name": name, "type": "MULTIVARIATE", "initial_value": url_a, "default_enabled": True,
+            "description": f"Mr. Smith: which site agents visit. A = {url_a}  B = {url_b}",
+            "multivariate_options": [{"type": "unicode", "string_value": url_b, "default_percentage_allocation": 0}]})
+        opt = _list(self.call("GET", f"projects/{self.project}/features/{f['id']}/mv-options/"))[0]
+        if opt.get("key") != "site_b":  # nested create drops `key`; PUT the full object (Flagsmith bug we found)
+            body = {k: v for k, v in opt.items() if k not in ("id", "uuid")}
+            opt = self.call("PUT", f"projects/{self.project}/features/{f['id']}/mv-options/{opt['id']}/", {**body, "feature": f["id"], "key": "site_b"})
+        exp = self.call("POST", f"environments/{self.env_key}/experiments/", {
+            "feature": f["id"], "name": f"Mr. Smith {tag}",
+            "hypothesis": f"Agents doing this task use fewer tokens and steps, and finish more often, on site B. Task: {task}"[:1000],
+            "metrics": [{"metric": self.metric_ids[m["key"]], "expected_direction": m["expected"]} for m in METRICS],
+            "experiment_rollout": {"enabled": True, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": url_a},
+                                   "multivariate_feature_state_values": [{"multivariate_feature_option": opt["id"], "percentage_allocation": 50}],
+                                   "audience": {"match": "any", "segment_ids": [self.segment]}}})
+        self.call("POST", f"environments/{self.env_key}/experiments/{exp['id']}/start/")
+        self.feature, self.experiment, self.url_b = name, exp["id"], url_b
+        return {"flag": name, "experiment_id": exp["id"], "url": f"{self.base}/project/{self.project}/environment/{self.env_key}/experiments/{exp['id']}"}
+
+    # ---------- what an app would do ----------
+    def site_for(self, uid: str) -> int:
+        """Ask Flagsmith which site this agent gets. 0 = A, 1 = B."""
+        r = self.http.post(self.api + "identities/", headers={"X-Environment-Key": self.env_key},
+                           json={"identifier": uid, "traits": [{"trait_key": "actor", "trait_value": "agent"}]})
+        r.raise_for_status()
+        flag = next(x for x in r.json()["flags"] if x["feature"]["name"] == self.feature)
+        return 1 if flag.get("feature_state_value") == self.url_b else 0
+
+    def assign(self, prefix: str, per_site: int) -> list[list[str]]:
+        """Enrol agents until each site has `per_site` of them. Flagsmith picks the site for every agent."""
+        arms: list[list[str]] = [[], []]
+        for _ in range(per_site * 20):
+            if all(len(a) >= per_site for a in arms):
+                break
+            uid = f"{prefix}_{secrets.token_hex(3)}"
+            arm = self.site_for(uid)
+            if len(arms[arm]) < per_site:
+                arms[arm].append(uid)
+        return arms
+
+    def send(self, events: list[dict]):
+        now = int(time.time() * 1000)
+        for e in events:
+            e.setdefault("timestamp", now)
+        self.http.post(self.api + "events/", headers={"X-Environment-Key": self.env_key}, json={"events": events})
+
+    def exposure(self, uid: str, arm: int):
+        self.send([{"event": "$flag_exposure", "feature_name": self.feature, "identifier": uid,
+                    "value": "site_b" if arm else "control", "metadata": {"experiment_id": self.experiment, "source": "mr-smith"}}])
+
+    def report(self, uid: str, finished: bool, steps: int, ms: int, tokens: int):
+        ev = [{"event": "agent_steps", "identifier": uid, "value": steps},
+              {"event": "time_to_purchase_ms", "identifier": uid, "value": ms}]
+        if tokens:
+            ev.append({"event": "agent_tokens", "identifier": uid, "value": tokens})
+        if finished:
+            ev.append({"event": "task_completed", "identifier": uid})
+        self.send(ev)
+
+    def results(self, wait: float = 20) -> dict | None:
+        """Ask Flagsmith to recompute the experiment, then return its results."""
+        path = f"environments/{self.env_key}/experiments/{self.experiment}/results/"
+        try:
+            self.call("POST", path + "refresh/")
+        except RuntimeError:
+            pass
+        end = time.time() + wait
+        res = None
+        while time.time() < end:
+            time.sleep(2)
+            res = self.call("GET", path)
+            res = res.get("results", res) if isinstance(res, dict) else res
+            asof, asked = res.get("as_of"), res.get("refresh_requested_at")
+            if asof and (not asked or asof >= asked):
+                break
+        return res

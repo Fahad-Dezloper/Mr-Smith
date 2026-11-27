@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Mr. Smith: one command. Sets up Python, starts Flagsmith in Docker, runs the agents.
+#   ./mr-smith                                 messy shop vs agent-friendly shop
+#   ./mr-smith https://a.com https://b.com --task "..."
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [ ! -x .venv/bin/python ]; then
+  echo "First run: installing Python packages and a browser (about a minute)..."
+  python3 -m venv .venv
+  .venv/bin/pip install -q -r requirements.txt
+  .venv/bin/python -m playwright install chromium >/dev/null
+fi
+
+flagsmith_up() { .venv/bin/python -c "import httpx,sys; sys.exit(httpx.get('http://localhost:8000/health',timeout=3).status_code!=200)" 2>/dev/null; }
+if [[ " $* " != *" --no-flagsmith "* ]] && ! flagsmith_up; then
+  echo "Starting Flagsmith in Docker..."
+  docker compose -f setup/docker-compose.yml -p mr-smith up -d >/dev/null
+  for _ in $(seq 1 90); do flagsmith_up && break; sleep 2; done
+  flagsmith_up || { echo "Flagsmith did not start. Is Docker running?"; exit 1; }
+fi
+
+exec .venv/bin/python runner/mr_smith.py "$@"

@@ -38,7 +38,15 @@ Hacking this idea for **Toggle Wars**.
 Flagsmith runs self-hosted in Docker.
 
 ## See it
-Demo video: *coming soon*
+![Before and after: the same Claude agent shopping on the messy shop and the agent-friendly shop](docs/before-after.gif)
+
+*Same task, same kind of agent, 4x speed. The agent on the right finishes first, with fewer steps and tokens.*
+
+![The live page: every agent's screen, steps, screenshots and tokens while it works](docs/live-page.png)
+
+*The live page during a run. Halfway through, the agent-friendly shop (right) already has orders, while every agent on the messy shop is still on the product page.*
+
+Full demo video: *coming soon*
 
 ## The experiments
 We gave 200 Claude agents one job: **buy one pair of Feature Flag Socks in size M and ship it to Asha in Pune.**
@@ -102,8 +110,25 @@ Every number above comes from real runs, saved in this repo:
 - **The full write-up:** [results/RESULTS.md](results/RESULTS.md)
 - **The plan, written before each run:** [docs/EXPERIMENT.md](docs/EXPERIMENT.md)
 
-## Want to run it yourself?
-Open Claude Code in this repo and say: **"Follow RUN.md and run Mr. Smith."** Or follow [RUN.md](RUN.md) by hand.
+## Try it yourself: one command
+You need Docker and [Claude Code](https://claude.com/claude-code), logged in. Paste this into your terminal:
+```bash
+git clone https://github.com/Fahad-Dezloper/Mr-Smith && cd Mr-Smith && ./mr-smith
+```
+It starts Flagsmith and two copies of the shop, one messy and one agent-friendly, then sends 8 Claude agents to them. Flagsmith decides which shop each agent visits.
+
+A live page opens. You watch every agent's screen, its steps, screenshots and tokens, as it shops. At the end you get the verdict in plain words, a score for each shop, and a before/after video.
+
+**Or give it to your agent.** Paste this into Claude Code:
+```text
+Clone https://github.com/Fahad-Dezloper/Mr-Smith, run ./mr-smith in it, and tell me the results in simple words.
+```
+
+**Test any website.** Give two URLs to compare them, or one to score it:
+```bash
+./mr-smith https://your-site.com https://your-new-site.com --task "Find the pricing page and pick the cheapest plan"
+```
+On real sites the agents never pay, sign up or send personal data. Only test sites you own or are allowed to test. All options are in [RUN.md](RUN.md).
 
 ## Research
 - **[How browser agents see pages](docs/research/how-browser-agents-see-pages.md):** what Claude Code, Claude in Chrome, browser-use and screenshot agents actually see.
