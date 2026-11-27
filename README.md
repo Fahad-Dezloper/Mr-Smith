@@ -2,8 +2,16 @@
 
 ### Mr. Smith handles your agent experience. Your designers can handle the humans.
 
-> More and more of your visitors aren't people. They're AI agents shopping, booking and signing up for someone. **The agent that abandoned your site never tells you why.**
-> Mr. Smith uses **Flagsmith Experimentation** to A/B test your site *for agents*, and measures what they pay in **tokens, steps and failures**.
+More than half of internet traffic is now bots and AI agents ([53% in 2025](https://www.imperva.com/blog/bad-bot-report-2026-bots-agentic-age/)). Agents shop, book and sign up on someone's behalf.
+
+**When an agent gets stuck on your site, it leaves. And it never tells you why.** It tells its person "I couldn't select size M". You see an abandoned visit.
+
+**Mr. Smith fixes that.** It uses Flagsmith Experimentation to A/B test your site for agents, and tells you, for each version:
+- **how many tokens** an agent burns to finish the task;
+- **how many steps** it takes;
+- **how often it fails, and where.**
+
+Fewer tokens and fewer steps mean agents get through your site faster, cheaper, and more often.
 
 Built for **Toggle Wars**, the WeMakeDevs × Flagsmith Experimentation Hackathon (Track 01: Test Something Real; it also runs on self-hosted Flagsmith for Track 03).
 
