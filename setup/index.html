@@ -1,0 +1,92 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Agent A/B setup</title>
+<style>body{font:14px system-ui;max-width:760px;margin:24px auto;padding:0 16px}pre{background:#f4f2fb;padding:12px;border-radius:8px;white-space:pre-wrap}</style>
+<h1>Agent A/B: Flagsmith setup</h1>
+<p>Creates, on self-hosted Flagsmith at <code>localhost:8000</code>:
+<ul>
+<li>project <b>Toggle Supply Co.</b></li>
+<li>segment <b>ai_agents</b> (<code>actor = agent</code>)</li>
+<li>flag <b>agent_experience</b> (<code>classic</code> → <code>agent_ready</code>)</li>
+<li>4 metrics</li>
+<li>a running experiment, enrolling agents only</li>
+</ul>
+It is safe to re-run.</p>
+<button id="go">Run setup</button>
+<pre id="log"></pre>
+<script type="module">
+const API = 'http://localhost:8000/api/v1/';
+const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
+let token;
+async function call(method, path, body) {
+  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Token ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const text = await res.text(); let data; try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${typeof data === 'string' ? data.slice(0, 300) : JSON.stringify(data)}`);
+  return data;
+}
+const list = (d) => (Array.isArray(d) ? d : d.results || []);
+const METRICS = [
+  { name: 'Agent steps to purchase', aggregation: 'mean', direction: 'down', event: 'agent_steps', expected: 'decrease' },
+  { name: 'Task completed', aggregation: 'occurrence', direction: 'up', event: 'task_completed', expected: 'increase' },
+  { name: 'Time to purchase (ms)', aggregation: 'mean', direction: 'down', event: 'time_to_purchase_ms', expected: 'decrease' },
+  { name: 'Agent LLM tokens', aggregation: 'mean', direction: 'down', event: 'agent_tokens', expected: 'decrease' },
+];
+
+async function setup() {
+  const creds = await fetch('./credentials.local.json').then((r) => r.json());
+  try { token = (await call('POST', 'auth/login/', { email: creds.email, password: creds.password })).key; log('✓ signed in'); }
+  catch { token = (await call('POST', 'auth/users/', { email: creds.email, password: creds.password, re_password: creds.password, first_name: 'Agent', last_name: 'AB' })).key; log('✓ created admin'); }
+  // Free plan allows one project per organisation, so use a dedicated organisation.
+  const org = list(await call('GET', 'organisations/')).find((o) => o.name === 'Agent AB') || await call('POST', 'organisations/', { name: 'Agent AB' });
+  const project = list(await call('GET', `projects/?organisation=${org.id}`)).find((p) => p.name === 'Toggle Supply Co.') || await call('POST', 'projects/', { name: 'Toggle Supply Co.', organisation: org.id });
+  log(`✓ project ${project.id}`);
+  const env = list(await call('GET', `environments/?project=${project.id}`)).find((e) => e.name === 'Production') || await call('POST', 'environments/', { name: 'Production', project: project.id });
+  log(`✓ environment key=${env.api_key}`);
+
+  let seg = list(await call('GET', `projects/${project.id}/segments/`)).find((s) => s.name === 'ai_agents');
+  if (!seg) seg = await call('POST', `projects/${project.id}/segments/`, { name: 'ai_agents', description: 'Visitors passively detected as AI agents / automation', project: project.id,
+    rules: [{ type: 'ALL', rules: [{ type: 'ANY', rules: [], conditions: [{ property: 'actor', operator: 'EQUAL', value: 'agent' }] }], conditions: [] }] });
+  log(`✓ segment ai_agents (${seg.id})`);
+
+  let feature = list(await call('GET', `projects/${project.id}/features/?search=agent_experience`)).find((f) => f.name === 'agent_experience');
+  if (!feature) feature = await call('POST', `projects/${project.id}/features/`, { name: 'agent_experience', type: 'MULTIVARIATE', initial_value: 'classic', default_enabled: true, description: 'Which checkout experience AI agents get',
+    multivariate_options: [{ type: 'unicode', string_value: 'agent_ready', default_percentage_allocation: 0 }] });
+  let opt = list(await call('GET', `projects/${project.id}/features/${feature.id}/mv-options/`))[0];
+  if (opt.key !== 'agent_ready') {
+    const { id, uuid, ...rest } = opt; // nested create drops `key`; PATCH 500s — PUT the full object (Flagsmith bugs we found)
+    opt = await call('PUT', `projects/${project.id}/features/${feature.id}/mv-options/${id}/`, { ...rest, feature: feature.id, key: 'agent_ready' });
+  }
+  log(`✓ flag agent_experience, variant key ${opt.key}`);
+
+  if (!list(await call('GET', `environments/${env.api_key}/warehouse-connections/`)).length)
+    await call('POST', `environments/${env.api_key}/warehouse-connections/`, { warehouse_type: 'postgres', config: { source: 'flagsmith_database' } });
+  log('✓ warehouse: Flagsmith database');
+
+  const existing = list(await call('GET', `environments/${env.api_key}/experiment-metrics/`));
+  const metrics = [];
+  for (const m of METRICS) {
+    const found = existing.find((x) => x.name === m.name) || await call('POST', `environments/${env.api_key}/experiment-metrics/`, { name: m.name, aggregation: m.aggregation, direction: m.direction, definition: { version: 1, event: m.event } });
+    metrics.push({ metric: found.id, expected_direction: m.expected });
+  }
+  log(`✓ ${metrics.length} metrics`);
+
+  let exp = list(await call('GET', `environments/${env.api_key}/experiments/`)).find((x) => (x.feature?.id ?? x.feature) === feature.id && x.status !== 'completed');
+  if (!exp) exp = await call('POST', `environments/${env.api_key}/experiments/`, {
+    feature: feature.id, name: 'Agent-ready checkout',
+    hypothesis: 'For AI-agent visitors, an agent-ready checkout (named buttons, labelled fields, no blocking pop-ups) cuts steps to purchase by 30%+ and raises completion, without changing the human experience.',
+    metrics,
+    experiment_rollout: { enabled: true, rollout_percentage: 100, feature_state_value: { type: 'string', value: 'classic' },
+      multivariate_feature_state_values: [{ multivariate_feature_option: opt.id, percentage_allocation: 50 }],
+      audience: { match: 'any', segment_ids: [seg.id] } },
+  });
+  if (exp.status !== 'running') { await call('POST', `environments/${env.api_key}/experiments/${exp.id}/start/`); log('✓ experiment started'); }
+  else log('✓ experiment running');
+
+  const out = { apiBase: API, envKey: env.api_key, experimentId: exp.id, projectId: project.id };
+  localStorage.setItem('agent-ab-config', JSON.stringify(out));
+  log('\nDone:\n' + JSON.stringify(out, null, 2));
+  window.__setup = out;
+}
+document.getElementById('go').onclick = () => setup().catch((e) => log('✗ ' + e.message));
+if (location.hash === '#auto') document.getElementById('go').click();
+</script>
