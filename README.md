@@ -37,101 +37,46 @@ Hacking this idea for **Toggle Wars**.
 
 Flagsmith runs self-hosted in Docker.
 
-## See it
+## The experiments
+Some agents read the page as text (like Claude Code). Others look at screenshots of it (like ChatGPT agent). We test both. *Tokens are what an agent pays the AI to think: fewer is cheaper and faster.*
 
-### Real sites: book a stay in Goa
-We gave 12 Claude agents the same job on three big travel sites: **find a place to stay in Goa for 2 adults, 20 to 22 December 2026, and tell me the name and price of the first result.** No booking, no paying.
+### Experiment 1: real sites, book a stay in Goa
+> **Prompt:** Find a place to stay in Goa, India for 2 adults, checking in on 20 December 2026 and checking out on 22 December 2026. Tell me the name and the total price of the first place in the search results.
 
-![Three Claude agents searching Booking.com, Airbnb and Agoda side by side](docs/real-sites-hotels.gif)
+![Booking.com, Airbnb and Agoda side by side](docs/real-sites-hotels.png)
 
-*Screenshot agents, 4x speed. Booking.com: the search never runs and the agent gives up. Airbnb: results in 12 steps. Agoda: results in 15 steps.*
+| Booking.com | Airbnb | Agoda |
+|---|---|---|
+| **Hardest** | **Middle** | **Easiest** |
+| 2 of 4 agents found it | 2 of 4 agents found it | **3 of 4 agents found it** |
+| 1,115,244 tokens per answer | **328,319 tokens per answer** | 408,377 tokens per answer |
+| 12 steps | 12 steps | **10 steps** |
+| 126 s per agent | **64 s per agent** | 83 s per agent |
+| Score **27** / 100 | Score **40** / 100 | Score **53** / 100 |
 
-| | Booking.com | Airbnb | Agoda |
-|---|---|---|---|
-| Agents who found the answer | 2 of 4 | 2 of 4 | **3 of 4** |
-| Screenshot agents | 0 of 2 | 2 of 2 | 2 of 2 |
-| Text agents | 2 of 2 | 0 of 2 | 1 of 2 |
-| Tokens per answer | 1,115,244 | **328,319** | 408,377 |
-| Agent score | 27 / 100 | 40 / 100 | **53 / 100** |
+Booking.com's search never loaded for screenshot agents. Airbnb's suggestion list stopped text agents. [Watch it move](docs/real-sites-hotels.gif) · [Every agent and what it said](EXPERIMENTS.md#experiment-1-real-sites-book-a-stay-in-goa)
 
-- **Hardest: Booking.com.** Screenshot agents set the dates and pressed Search again and again, but nothing happened. Text agents got through, but the page is so big that each one needed over a million tokens.
-- **Middle: Airbnb.** Screenshot agents had results quickly. Text agents could not pick Goa from the suggestion list.
-- **Easiest: Agoda.** 3 of 4 agents found the answer.
+### Experiment 2: our shop, before and after Mr. Smith
+> **Prompt:** Buy one pair of Feature Flag Socks in size M from this online shop. Ship them to: Asha Rao, 12 Lake Road, Pune 411001, asha.rao@example.com.
 
-*A small test: 4 agents per site, one run on 28 November 2026. Sites change, so run it yourself with the command below. Every agent's words are in [the run file](results/real-sites-hotels-run.json).*
+![Our shop before and after Mr. Smith, side by side](docs/before-after.png)
 
-### Our own example: before and after Mr. Smith
-![The same Claude agent shopping on our shop, before and after Mr. Smith](docs/before-after.gif)
+| Before Mr. Smith | After Mr. Smith |
+|---|---|
+| 4 of 4 agents bought the socks | 4 of 4 agents bought the socks |
+| 283,551 tokens per purchase | **160,138 tokens per purchase (44% fewer)** |
+| 17 steps | **12 steps (29% fewer)** |
+| 80 s per agent | **53 s per agent** |
+| Score **74** / 100 | Score **95** / 100 |
 
-*Same task, same kind of agent, 4x speed. After Mr. Smith, the agent finishes first, with fewer steps and tokens.*
+We also ran 200 agents on this shop in two Flagsmith experiments. Flagsmith was 99.99% sure the final version cuts tokens, by 45%, and we shipped it with Flagsmith. [Watch it move](docs/before-after.gif) · [Full details and raw data](EXPERIMENTS.md#experiment-2-our-shop-before-and-after-mr-smith)
 
+## See it live
 ![The live page: every agent's screen, steps, screenshots and tokens while it works](docs/live-page.png)
 
-*The live page during a run. Halfway through, the shop after Mr. Smith (right) already has orders, while every agent on the shop before Mr. Smith is still on the product page.*
+*The live page during a run. Every agent's screen, steps, screenshots and tokens, as it works.*
 
 Full demo video: *coming soon*
-
-## The experiments
-We gave 200 Claude agents one job: **buy one pair of Feature Flag Socks in size M and ship it to Asha in Pune.**
-
-Some agents read the page as text (like Claude Code). Others look at screenshots of it (like ChatGPT agent). We tested both.
-
-*Tokens are what an agent pays the AI to think. Fewer tokens means a cheaper, faster purchase.*
-
-### Experiment 1: before and after Mr. Smith (80 agents)
-**Before:** a cookie pop-up you can't close, a fake dropdown, and buttons that are only icons. **After:** real buttons, labelled fields and no pop-ups.
-
-**Text agents**
-| | Before | After |
-|---|---|---|
-| Bought the socks | 13 of 16 agents | **24 of 24 agents** |
-| Tokens used per purchase | 148,509 | **72,833 (51% less)** |
-
-**Screenshot agents**
-| | Before | After |
-|---|---|---|
-| Bought the socks | 22 of 22 agents | 16 of 18 agents |
-| Tokens used per purchase | 356,429 | 385,904 (8% more) |
-
-**What we learned:** the new site halved the cost for text agents. But 2 screenshot agents gave up, because a dropdown doesn't show its sizes in a screenshot. So we shipped the new site and tested a fix.
-
-### Experiment 2: size dropdown vs size buttons (120 agents)
-Same new site, but the size dropdown became **S, M, L, XL** buttons.
-
-**What Flagsmith said, across all 120 agents:**
-| | Dropdown | Buttons | Result |
-|---|---|---|---|
-| Tokens per agent | 243,388 | **132,852** | **45% less.** Flagsmith is 99.99% sure buttons are better. |
-| Time per purchase | 51.9 s | **42.8 s** | **17% faster.** Flagsmith is 99.8% sure. |
-
-**Screenshot agents**
-| | Dropdown | Buttons |
-|---|---|---|
-| Bought the socks | 30 of 31 agents | **29 of 29 agents** |
-| Tokens used per purchase | 406,015 | **211,799 (48% less)** |
-
-**Text agents**
-| | Dropdown | Buttons |
-|---|---|---|
-| Bought the socks | 26 of 26 agents | 34 of 34 agents |
-| Tokens used per purchase | 73,273 | 73,329 (no change) |
-
-**Buttons won, and we shipped them with Flagsmith.**
-
-### The whole journey
-Tokens used per purchase:
-| | Before | After | After, with size buttons (live now) |
-|---|---|---|---|
-| Text agents | 148,509 | 72,833 | **73,329** |
-| Screenshot agents | 356,429 | 385,904 | **211,799** |
-
-### Don't trust us, check the data
-Every number above comes from real runs, saved in this repo:
-- **Every agent run, one per line:** [experiment 1, text](results/batch1-aria.jsonl) · [experiment 1, screenshots](results/batch1-screenshot.jsonl) · [experiment 2, text](results/exp2-aria.jsonl) · [experiment 2, screenshots](results/exp2-screenshot.jsonl). Each line has the agent's tokens, steps, time, and its own words about what happened.
-- **Flagsmith's raw results:** [experiment 1](results/batch1-flagsmith-results.json) · [experiment 2](results/exp2-flagsmith-results.json)
-- **Our analysis, with confidence intervals:** [experiment 1](results/batch1-analysis.txt) · [experiment 2](results/exp2-analysis.txt)
-- **The full write-up:** [results/RESULTS.md](results/RESULTS.md)
-- **The plan, written before each run:** [docs/EXPERIMENT.md](docs/EXPERIMENT.md)
 
 ## Try it yourself: one command
 You need Docker and [Claude Code](https://claude.com/claude-code), logged in. Paste this into your terminal:
