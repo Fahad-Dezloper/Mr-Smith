@@ -1,0 +1,28 @@
+80 runs from 2 file(s)
+
+=== harness: aria ===
+  classic      n=16  completed 13/16 (81%, 95% CI 57%-93%)
+               excess steps over shortest path: mean 0.2 (CI 0.0-0.4), median 0
+               tokens per successful purchase:  mean 148,509 (CI 142,754-156,508), median 142,144
+               seconds per purchase:            mean 73, median 72
+  agent_ready  n=24  completed 24/24 (100%, 95% CI 86%-100%)
+               excess steps over shortest path: mean 0.0 (CI 0.0-0.0), median 0.0
+               tokens per successful purchase:  mean 72,833 (CI 71,936-73,377), median 73,316
+               seconds per purchase:            mean 40, median 41
+  agent_ready - classic, excess steps: -0.2 (-100%), 95% CI -0.4 to +0.0, P(agent_ready lower) = 88%
+  agent_ready - classic, tokens      : -75,676.4 (-51%), 95% CI -84,157.2 to -69,738.5, P(agent_ready lower) = 100%
+  agent_ready - classic, seconds     : -32.7 (-45%), 95% CI -34.7 to -31.0, P(agent_ready lower) = 100%
+
+=== harness: screenshot ===
+  classic      n=22  completed 22/22 (100%, 95% CI 85%-100%)
+               excess steps over shortest path: mean 4.0 (CI 4.0-4.0), median 4.0
+               tokens per successful purchase:  mean 356,429 (CI 343,451-370,569), median 349,920
+               seconds per purchase:            mean 88, median 88
+  agent_ready  n=18  completed 16/18 (89%, 95% CI 67%-97%)
+               excess steps over shortest path: mean 6.3 (CI 5.8-6.9), median 6.0
+               tokens per successful purchase:  mean 385,904 (CI 353,691-420,890), median 367,847
+               seconds per purchase:            mean 83, median 80
+  agent_ready - classic, excess steps: +2.3 (+58%), 95% CI +1.8 to +2.9, P(agent_ready lower) = 0%
+  agent_ready - classic, tokens      : +29,475.2 (+8%), 95% CI -3,988.4 to +65,647.1, P(agent_ready lower) = 4%
+  agent_ready - classic, seconds     : -5.2 (-6%), 95% CI -9.0 to -1.1, P(agent_ready lower) = 100%
+

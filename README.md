@@ -99,8 +99,17 @@ We first researched how production agents perceive pages, reading open-source co
 
 Each agent is a `claude -p` session whose **only** permitted tool is `runner/browse.py`, which controls its own tab. The prompt contains just the task, with no hints about pop-ups or the site.
 
-## Results
-*The pre-registered batch (40 runs per harness, Claude Haiku) is in progress; results are added in `results/` when it completes.*
+## Results (batch 1: 80 real Claude agents)
+| Harness | Completion (classic → agent_ready) | Tokens per purchase | Time |
+|---|---|---|---|
+| **Accessibility tree** (like Playwright MCP) | 81% → **100%** | **−51%** (CI −57% to −47%) | **−45%** |
+| **Screenshot** (like computer use) | 100% → 89% | +8% (not significant) | −6% |
+
+- **Accessibility-tree agents:** the blocking cookie modal built from `div`s made 3 of 16 classic runs fail. On agent_ready these agents spent half the tokens.
+- **Screenshot agents:** the native `<select>` we added for "accessibility" is invisible in screenshots, so vision agents got stuck on the size picker.
+- **Lesson:** agent-readiness depends on *how* the agent sees the page, so test it, don't assume it. The next experiment is `agent_ready_v2`, with visible size buttons.
+
+Flagsmith's raw means agree (tokens 254k → 194k, time 64s → 44s). Its Bayesian verdict needs 50 identities per arm, and we had 41 and 47. Full write-up: [results/RESULTS.md](results/RESULTS.md).
 
 ## Honest limits
 - **Detection misses many real agents.** Passive detection catches automation and agents that declare themselves. It misses agents running in a person's own browser (Atlas, Comet, Edge Copilot) and stealth cloud browsers. The agent-ready changes are ordinary accessibility improvements, so you can also roll them out to everyone with the same flag.
