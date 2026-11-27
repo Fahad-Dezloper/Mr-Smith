@@ -1,5 +1,7 @@
 # Experiment design: A/B testing the agent experience
 
+*Mr. Smith handles your agent experience. Your designers can handle the humans.*
+
 ## Why
 More and more website visitors are AI agents acting for a person ("buy me socks in size M"). When a site confuses an agent, that person pays for it in tokens and time, and the agent usually gives up silently. **The agent that abandoned your site never tells you why.** So we measure agents passively and test fixes with Flagsmith, the same way teams test fixes for humans.
 

@@ -1,4 +1,6 @@
-# Mr. Smith: A/B testing for the agent economy
+# Mr. Smith
+
+### Mr. Smith handles your agent experience. Your designers can handle the humans.
 
 > More and more of your visitors aren't people. They're AI agents shopping, booking and signing up for someone. **The agent that abandoned your site never tells you why.**
 > Mr. Smith uses **Flagsmith Experimentation** to A/B test your site *for agents*, and measures what they pay in **tokens, steps and failures**.
