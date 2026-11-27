@@ -40,14 +40,21 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import run_claude_code_agents as rcc  # noqa: E402  (browser actions + agent instructions)
-from flagsmith_exp import Flagsmith  # noqa: E402
+from flagsmith_exp import KEYS, Flagsmith  # noqa: E402
 
 console = Console()
 TTY = sys.stdout.isatty()
 USAGE_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 SAFE_RULES = ("Rules: this is a real website. Never pay, never type payment details, never create an account, "
-              "and never submit an order or a form that sends personal data. If the next step needs any of that, "
-              "stop there and reply DONE with what you reached.")
+              "and never submit an order or a form that sends personal data. "
+              "Reply DONE only if you fully completed the task, with the answer. Otherwise reply FAILED and say how far you got.")
+# A normal desktop Chrome identity, like the browsers real agents drive (Claude in Chrome, ChatGPT agent).
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+LETTERS = "ABCD"
+SNAPS = HERE / "snaps"      # long text snapshots, readable by text agents
+LONG_PAGE = 20_000          # characters; longer snapshots go to a file
+SYSTEMS = {**rcc.SYSTEMS, "aria": rcc.SYSTEMS["aria"].replace(
+    "Use no other command or tool.", "If a page is long, the command saves it to a file: read that file with the Read tool.\nUse no other command or tool.")}
 DEFAULT_TASK = "Find the main product on this site and add it to the cart, or get as close to that as you can."
 
 state: dict = {"agents": [], "sites": [], "flagsmith": None, "verdict": None, "done": False}
@@ -112,6 +119,13 @@ async def bridge(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
                 a["steps"] = s["actions"]
             a["doing"] = " ".join([cmd, *args])[:70]
             out = await rcc.act(s, cmd, args)
+            if s["harness"] == "aria" and len(out) > LONG_PAGE:
+                s["n"] += 1
+                f = SNAPS / s["uid"] / f"{s['n']:03d}.txt"
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(out)
+                out = (f"The page is long ({len(out):,} characters), so the full snapshot was saved to {f}\n"
+                       f"Read it with the Read tool (use offset and limit for parts). Here is the start:\n{out[:1500]}")
             a["looks"] += 1  # every command hands the agent a fresh view of the page
             await frame(s)
     except Exception as e:  # never crash the bridge
@@ -123,13 +137,11 @@ async def bridge(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
 
 def claude_cmd(harness: str, task: str, args) -> list[str]:
     first = "snapshot" if harness == "aria" else "screenshot"
-    allowed = [f"Bash({rcc.B}:*)"]
-    if harness == "screenshot":
-        allowed.append(f"Read(/{rcc.SHOTS}/**)")
+    allowed = [f"Bash({rcc.B}:*)", f"Read(/{rcc.SHOTS}/**)" if harness == "screenshot" else f"Read(/{SNAPS}/**)"]
     cmd = ["claude", "-p", f"Task: {task}\nStart with: {rcc.B} {first}",
            "--output-format", "stream-json", "--verbose",
-           "--system-prompt", rcc.SYSTEMS[harness],
-           "--tools", "Bash" if harness == "aria" else "Bash,Read",
+           "--system-prompt", SYSTEMS[harness],
+           "--tools", "Bash,Read",
            "--allowedTools", *allowed,
            "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
            "--no-session-persistence", "--max-budget-usd", str(args.max_budget)]
@@ -139,7 +151,7 @@ def claude_cmd(harness: str, task: str, args) -> list[str]:
 async def run_agent(a: dict, args, browser, fs: Flagsmith | None, outdir: Path) -> None:
     site = state["sites"][a["site"]]
     harness = "aria" if a["sees"] == "text" else "screenshot"
-    ctx = await browser.new_context(viewport=rcc.VIEWPORT, record_video_dir=str(outdir / "raw"), record_video_size=rcc.VIEWPORT)
+    ctx = await browser.new_context(viewport=rcc.VIEWPORT, user_agent=UA, locale="en-US", record_video_dir=str(outdir / "raw"), record_video_size=rcc.VIEWPORT)
     page = await ctx.new_page()
     a.update(status="working", started=time.time())
     if fs:
@@ -193,7 +205,7 @@ async def run_agent(a: dict, args, browser, fs: Flagsmith | None, outdir: Path) 
             finished = await page.locator(site["check"]).count() > 0
         else:
             last = said.splitlines()[-1] if said else ""
-            finished = bool(re.match(r"\W*DONE\b", last, re.I) or re.match(r"\W*DONE\b", said, re.I))
+            finished = bool(re.match(r"\W*DONE\b", said) or re.match(r"\W*DONE\b", last)) and not re.search(r"\bFAILED\b", said)
         a["status"] = "finished" if finished else "gave up"
 
     a["seconds"] = round(time.time() - a["started"], 1)
@@ -204,14 +216,14 @@ async def run_agent(a: dict, args, browser, fs: Flagsmith | None, outdir: Path) 
     await ctx.close()
     if video:
         src = Path(await video.path())
-        dst = outdir / "videos" / f"{'AB'[a['site']]}-{a['sees']}-{a['uid']}.webm"
+        dst = outdir / "videos" / f"{LETTERS[a['site']]}-{a['sees']}-{a['uid']}.webm"
         dst.parent.mkdir(exist_ok=True)
         shutil.move(str(src), dst)
         a["video"] = str(dst)
     if fs:
         await asyncio.to_thread(fs.report, a["uid"], a["status"] == "finished", a["steps"], int(a["seconds"] * 1000), a["tokens"])
     if not TTY:
-        print(f"[{'AB'[a['site']]}] {a['sees']:10} agent {a['uid']}: {a['status']}, {a['steps']} steps, "
+        print(f"[{LETTERS[a['site']]}] {a['sees']:10} agent {a['uid']}: {a['status']}, {a['steps']} steps, "
               f"{a['tokens']:,} tokens, {a['seconds']}s. Said: {a['said'][:100]}", flush=True)
 
 
@@ -258,26 +270,28 @@ def verdict() -> dict:
     for i, s in enumerate(out["sites"]):
         L.append(f"{s['name']}: agent score {s['score']}/100. {s['finished']} of {s['agents']} agents finished"
                  + (f", using {s['tokens']:,} tokens and {s['steps']} steps on average." if s["tokens"] else "."))
-    if len(sites) == 2:
-        a, b = out["sites"]
-        win = 1 if b["score"] > a["score"] else 0 if a["score"] > b["score"] else (1 if (b["tokens"] or 9e9) < (a["tokens"] or 9e9) else 0)
-        w, l = out["sites"][win], out["sites"][1 - win]
-        out["winner"] = win
-        bits = []
-        if w["finished"] / max(1, w["agents"]) > l["finished"] / max(1, l["agents"]):
-            bits.append(f"more agents finished ({w['finished']} of {w['agents']} vs {l['finished']} of {l['agents']})")
-        if w["tokens"] and l["tokens"]:
-            bits.append(f"{pct(l['tokens'], w['tokens'])} tokens")
-        if w["steps"] and l["steps"] and w["steps"] != l["steps"]:
-            bits.append(f"{pct(l['steps'], w['steps'])} steps")
-        L.append(f"Winner: {w['name']}" + (f": {', '.join(bits)}." if bits else "."))
-        for sees, (sa, sb) in out["by_agent"].items():
+    if len(sites) >= 2:
+        S = out["sites"]
+        order = sorted(range(len(S)), key=lambda i: (-S[i]["score"], S[i]["tokens"] or 9e9))
+        out["ranking"], out["winner"] = order, order[0]
+        if len(S) > 2:
+            L.append("Easiest to hardest for agents: " + ", then ".join(f"{S[i]['name']} ({S[i]['score']})" for i in order) + ".")
+        w = S[order[0]]
+        for li in order[1:]:
+            lo = S[li]
+            bits = []
+            if w["finished"] / max(1, w["agents"]) > lo["finished"] / max(1, lo["agents"]):
+                bits.append(f"more agents finished ({w['finished']} of {w['agents']} vs {lo['finished']} of {lo['agents']})")
+            if w["tokens"] and lo["tokens"]:
+                bits.append(f"{pct(lo['tokens'], w['tokens'])} tokens")
+            if w["steps"] and lo["steps"] and w["steps"] != lo["steps"]:
+                bits.append(f"{pct(lo['steps'], w['steps'])} steps")
+            L.append(f"{w['name']} beats {lo['name']}" + (f": {', '.join(bits)}." if bits else "."))
+        for sees, per in out["by_agent"].items():
             who = "Text agents" if sees == "text" else "Screenshot agents"
-            if sa["tokens"] and sb["tokens"]:
-                L.append(f"{who}: {sa['finished']} of {sa['agents']} finished on {a['name']}, {sb['finished']} of {sb['agents']} on {b['name']}. "
-                         f"Tokens per finish: {sa['tokens']:,} vs {sb['tokens']:,}.")
-            else:
-                L.append(f"{who}: {sa['finished']} of {sa['agents']} finished on {a['name']}, {sb['finished']} of {sb['agents']} on {b['name']}.")
+            L.append(f"{who}: " + "; ".join(
+                f"{p['finished']} of {p['agents']} finished on {S[i]['name']}" + (f" ({p['tokens']:,} tokens each)" if p["tokens"] else "")
+                for i, p in enumerate(per)) + ".")
     return out
 
 
@@ -285,27 +299,30 @@ def flagsmith_summary(res: dict | None, fs: Flagsmith) -> list[str]:
     if not res or not res.get("payload"):
         return ["Flagsmith: no results yet."]
     names = {v: k for k, v in fs.metric_ids.items()}
+    S = state["sites"]
     lines = []
     for m in res["payload"].get("metrics", []):
         key = names.get(m["metric_id"])
         v = m.get("variants") or {}
-        na, nb = (v.get("control") or {}).get("n", 0), (v.get("site_b") or {}).get("n", 0)
-        inf = (m.get("inference") or {}).get("site_b")
         label = {"tokens": "tokens", "steps": "steps", "time": "time", "finished": "finishing"}.get(key, key)
-        if inf:
-            lines.append(f"Flagsmith on {label}: site B is {abs(round(inf['lift'] * 100))}% {'lower' if inf['lift'] < 0 else 'higher'}, "
-                         f"{round(inf['chance_to_win'] * 100, 1)}% chance B is better.")
-        elif key == "tokens":
-            lines.append(f"Flagsmith counted {na} agents on site A and {nb} on site B. It gives its verdict once each site has 50 agents.")
+        for i in range(1, len(S)):
+            inf = (m.get("inference") or {}).get(KEYS[i])
+            if inf:
+                lines.append(f"Flagsmith on {label}: {S[i]['name']} is {abs(round(inf['lift'] * 100))}% {'lower' if inf['lift'] < 0 else 'higher'} "
+                             f"than {S[0]['name']}, with a {round(inf['chance_to_win'] * 100, 1)}% chance it is better.")
+        if key == "tokens" and not any((m.get("inference") or {}).values()):
+            counts = ", ".join(f"{(v.get(KEYS[i]) or {}).get('n', 0)} on {S[i]['name']}" for i in range(len(S)))
+            lines.append(f"Flagsmith counted {counts}. It gives its own verdict once each site has 50 agents.")
     return lines
 
 
 # ---------- before/after video ----------
 def make_video(outdir: Path) -> str | None:
-    if not shutil.which("ffmpeg") or len(state["sites"]) != 2:
+    n = len(state["sites"])
+    if not shutil.which("ffmpeg") or n < 2:
         return None
     pick = []
-    for i in (0, 1):
+    for i in range(n):
         ags = [x for x in state["agents"] if x["site"] == i and x.get("video")]
         if not ags:
             return None
@@ -330,19 +347,19 @@ def make_video(outdir: Path) -> str | None:
 
     def leg(i: int) -> str:
         return (f"[{i}:v]setpts=PTS/4,scale=640:-2,tpad=stop_mode=clone:stop_duration=120[s{i}];"
-                f"[{i + 2}:v]scale=640:56[b{i}];[b{i}][s{i}]vstack=inputs=2:shortest=1[v{i}]")
+                f"[{i + n}:v]scale=640:56[b{i}];[b{i}][s{i}]vstack=inputs=2:shortest=1[v{i}]")
 
     dur = max(x["seconds"] for x in pick) / 4 + 2
     mp4, gif = outdir / "before-after.mp4", outdir / "before-after.gif"
-    fc = f"{leg(0)};{leg(1)};[v0][v1]hstack=inputs=2,pad=iw+8:ih+8:4:4:color=0x141413[v]"
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", pick[0]["video"], "-i", pick[1]["video"],
-                        "-loop", "1", "-i", banners[0], "-loop", "1", "-i", banners[1], "-filter_complex", fc,
+    fc = ";".join(leg(i) for i in range(n)) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"hstack=inputs={n},pad=iw+8:ih+8:4:4:color=0x141413[v]"
+    inputs = [x for a in pick for x in ("-i", a["video"])] + [x for f in banners for x in ("-loop", "1", "-i", f)]
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", fc,
                         "-map", "[v]", "-t", f"{dur:.1f}", "-r", "24", "-pix_fmt", "yuv420p", str(mp4)], capture_output=True, text=True)
     if r.returncode:
         console.print(f"[yellow]Could not make the video: {r.stderr[-200:]}")
         return None
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-vf",
-                    "fps=8,scale=960:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer",
+                    f"fps=8,scale={480 * n}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer",
                     str(gif)], capture_output=True)
     return str(mp4)
 
@@ -355,18 +372,18 @@ def table() -> Table:
     colors = {"finished": "green", "gave up": "red", "working": "yellow", "waiting": "dim"}
     for a in state["agents"]:
         secs = a["seconds"] or (round(time.time() - a["started"]) if a.get("started") else 0)
-        t.add_row("AB"[a["site"]], a["uid"][-6:], a["sees"], f"[{colors[a['status']]}]{a['status']}", str(a["steps"]),
+        t.add_row(LETTERS[a["site"]], a["uid"][-6:], a["sees"], f"[{colors[a['status']]}]{a['status']}", str(a["steps"]),
                   str(a["looks"]), f"{a['tokens']:,}", f"{secs:.0f}s", a["doing"] if a["status"] == "working" else a["said"][:90])
     return t
 
 
 async def main() -> None:
     p = argparse.ArgumentParser(description="Send AI agents to your site(s) and see which is easier for them.")
-    p.add_argument("urls", nargs="*", help="one site to score, or two to compare (default: the demo shops)")
+    p.add_argument("urls", nargs="*", help="one site to score, or two to four to compare (default: our demo shop, before and after)")
     p.add_argument("--task", help="what the agents should do")
     p.add_argument("--agents", type=int, default=2, help="agents per site, per way of seeing (default 2)")
     p.add_argument("--sees", choices=["text", "screenshot", "both"], default="both")
-    p.add_argument("--names", nargs=2, metavar=("A", "B"), help="names for the two sites")
+    p.add_argument("--names", nargs="+", help="names for the sites, in order")
     p.add_argument("--model", default="haiku")
     p.add_argument("--concurrency", type=int, default=8)
     p.add_argument("--max-budget", type=float, default=1.0)
@@ -384,14 +401,13 @@ async def main() -> None:
     if demo:
         serve_repo(args.site_port)
         shop = f"http://localhost:{args.site_port}/shop/index.html"
-        state["sites"] = [{"name": "Messy shop", "url": f"{shop}?variant=classic", "check": "#order-id"},
-                          {"name": "Agent-friendly shop", "url": f"{shop}?variant=agent_ready_v2", "check": "#order-id"}]
+        state["sites"] = [{"name": "Before Mr. Smith", "url": f"{shop}?variant=classic", "check": "#order-id"},
+                          {"name": "After Mr. Smith", "url": f"{shop}?variant=agent_ready_v2", "check": "#order-id"}]
         state["task"] = args.task or rcc.TASK
     else:
-        if len(args.urls) > 2:
-            raise SystemExit("Give one URL to score, or two to compare.")
-        names = args.names or ([f"Site A ({urlparse(args.urls[0]).netloc})", f"Site B ({urlparse(args.urls[1]).netloc})"]
-                               if len(args.urls) == 2 else [urlparse(args.urls[0]).netloc])
+        if len(args.urls) > 4:
+            raise SystemExit("Give one URL to score, or two to four to compare.")
+        names = args.names or [urlparse(u).netloc.removeprefix("www.") for u in args.urls]
         state["sites"] = [{"name": n, "url": u} for n, u in zip(names, args.urls)]
         state["task"] = f"{args.task or DEFAULT_TASK} {SAFE_RULES}"
         if not args.task:
@@ -407,14 +423,14 @@ async def main() -> None:
 
     # Flagsmith decides which site each agent visits.
     fs = None
-    if len(state["sites"]) == 2 and not args.no_flagsmith:
+    if len(state["sites"]) >= 2 and not args.no_flagsmith:
         fs = Flagsmith()
         if not fs.alive():
             raise SystemExit("Flagsmith is not running on localhost:8000. Start it with ./mr-smith (it starts Docker for you), "
                              "or add --no-flagsmith.")
         with console.status("Setting up the Flagsmith experiment..."):
             fs.setup_base()
-            state["flagsmith"] = fs.start_experiment(tag, state["sites"][0]["url"], state["sites"][1]["url"], state["task"])
+            state["flagsmith"] = fs.start_experiment(tag, [s["url"] for s in state["sites"]], state["task"])
             for s in sees:
                 arms = fs.assign(f"ms_{tag}_{s[:4]}", args.agents)
                 for i, uids in enumerate(arms):

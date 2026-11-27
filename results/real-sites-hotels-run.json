@@ -1,0 +1,308 @@
+{
+  "agents": [
+    {
+      "uid": "ms_950cd5_text_35a267",
+      "site": 0,
+      "sees": "text",
+      "status": "finished",
+      "steps": 12,
+      "looks": 15,
+      "tokens": 1135877,
+      "seconds": 116.4,
+      "doing": "click f24e602",
+      "said": "DONE: The first result is Sstella Empire Beach Resort, a member of Radisson Individuals (Calangute, North Goa). The search card shows \"Price from \u20b9 9,805.05\" but labels it \"1 night, 2 adults,\" which d",
+      "started": 1795809200.6076958,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/A-text-ms_950cd5_text_35a267.webm"
+    },
+    {
+      "uid": "ms_950cd5_text_532196",
+      "site": 0,
+      "sees": "text",
+      "status": "finished",
+      "steps": 12,
+      "looks": 15,
+      "tokens": 1094611,
+      "seconds": 113.7,
+      "doing": "click f20e600",
+      "said": "DONE. The first search result is **Sstella Empire Beach Resort, a member of Radisson Individuals** (Goa, Dec 20\u201322, 2026, 2 adults). Its total for the 2-night stay is **\u20b925,153** (\u20b921,316 room price p",
+      "started": 1795809200.608991,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/A-text-ms_950cd5_text_532196.webm"
+    },
+    {
+      "uid": "ms_950cd5_text_02a5a6",
+      "site": 1,
+      "sees": "text",
+      "status": "gave up",
+      "steps": 5,
+      "looks": 7,
+      "tokens": 98621,
+      "seconds": 45.6,
+      "doing": "click f1e1006",
+      "said": "FAILED. I typed \"Goa, India\" into Airbnb's Where field and the suggestions appeared, but every click (on the Goa or North Goa suggestion, Search, and the When button) timed out after 3 seconds. The pa",
+      "started": 1795809200.606716,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/B-text-ms_950cd5_text_02a5a6.webm"
+    },
+    {
+      "uid": "ms_950cd5_text_aa9169",
+      "site": 1,
+      "sees": "text",
+      "status": "gave up",
+      "steps": 7,
+      "looks": 9,
+      "tokens": 111474,
+      "seconds": 53.8,
+      "doing": "type f1e980 Goa",
+      "said": "FAILED. I typed \"Goa\" into the Airbnb Where field, but I could not select a suggestion or set the dates. Every click I tried (the suggestion, the When field, the Search button, and the All tab) timed ",
+      "started": 1795809200.60264,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/B-text-ms_950cd5_text_aa9169.webm"
+    },
+    {
+      "uid": "ms_950cd5_text_4387ef",
+      "site": 2,
+      "sees": "text",
+      "status": "finished",
+      "steps": 6,
+      "looks": 8,
+      "tokens": 336266,
+      "seconds": 66.0,
+      "doing": "snapshot",
+      "said": "DONE: The first result is Red Thread Calangute (4-star, Calangute, Goa), for 2 adults, 20\u201322 Dec 2026 (2 nights). The listing shows Rs. 3,780 per night before taxes and fees, so about Rs. 7,560 for 2 ",
+      "started": 1795809200.610175,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/C-text-ms_950cd5_text_4387ef.webm"
+    },
+    {
+      "uid": "ms_950cd5_text_44f834",
+      "site": 2,
+      "sees": "text",
+      "status": "gave up",
+      "steps": 9,
+      "looks": 11,
+      "tokens": 513691,
+      "seconds": 82.5,
+      "doing": "click f17e2787",
+      "said": "FAILED: I searched Goa for 2 adults, 20\u201322 Dec 2026, and the first result is Red Thread Calangute. The result card shows Rs. 3,780 (original Rs. 7,359), but it is labelled \"per night before taxes and ",
+      "started": 1795809200.613743,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/C-text-ms_950cd5_text_44f834.webm"
+    },
+    {
+      "uid": "ms_950cd5_scre_162bb0",
+      "site": 0,
+      "sees": "screenshot",
+      "status": "gave up",
+      "steps": 14,
+      "looks": 21,
+      "tokens": 495054,
+      "seconds": 134.2,
+      "doing": "screenshot",
+      "said": "FAILED. I set the search to Goa, India, 2 adults, 20\u201322 December 2026 and clicked Search several times. Each time the results page either went blank or returned to the search landing page with the cal",
+      "started": 1795809200.611844,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/A-screenshot-ms_950cd5_scre_162bb0.webm"
+    },
+    {
+      "uid": "ms_950cd5_scre_d17852",
+      "site": 0,
+      "sees": "screenshot",
+      "status": "gave up",
+      "steps": 19,
+      "looks": 22,
+      "tokens": 801962,
+      "seconds": 139.9,
+      "doing": "click 1160 360",
+      "said": "FAILED: I set up the search (Goa, India; check-in Dec 20, check-out Dec 22, 2 adults, 1 room) but could not get to the results page. Clicking Search, pressing Enter, and clicking the recent-search car",
+      "started": 1795809200.612843,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/A-screenshot-ms_950cd5_scre_d17852.webm"
+    },
+    {
+      "uid": "ms_950cd5_scre_17f4b8",
+      "site": 1,
+      "sees": "screenshot",
+      "status": "finished",
+      "steps": 12,
+      "looks": 14,
+      "tokens": 329303,
+      "seconds": 82.2,
+      "doing": "screenshot",
+      "said": "DONE. The first result for Goa, 20\u201322 Dec 2026, 2 adults, is \"Apartment in Calangute\" (Pvt Battub comn Pool & Gym Entir 1BHK\u2026, rated 4.92). Its total price is \u20b99,300 for 2 nights, with fees included p",
+      "started": 1795809249.542027,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/B-screenshot-ms_950cd5_scre_17f4b8.webm"
+    },
+    {
+      "uid": "ms_950cd5_scre_4cb5ed",
+      "site": 1,
+      "sees": "screenshot",
+      "status": "finished",
+      "steps": 12,
+      "looks": 15,
+      "tokens": 327335,
+      "seconds": 76.1,
+      "doing": "click 640 522",
+      "said": "DONE \u2014 The first result is \"Apartment in Calangute\" (Pvt Battub comn Pool & Gym Entir 1BHK), priced at \u20b99,300 total for 2 nights (20\u201322 Dec 2026, 2 adults). The listing card says prices include all fe",
+      "started": 1795809259.371679,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/B-screenshot-ms_950cd5_scre_4cb5ed.webm"
+    },
+    {
+      "uid": "ms_950cd5_scre_23cc0c",
+      "site": 2,
+      "sees": "screenshot",
+      "status": "finished",
+      "steps": 15,
+      "looks": 17,
+      "tokens": 579167,
+      "seconds": 104.3,
+      "doing": "click 760 484",
+      "said": "DONE: The first result is Red Thread Calangute (4-star hotel, Calangute, Goa), at Rs. 3,780 per night before taxes and fees. For 20\u201322 Dec 2026 (2 nights, 2 adults, 1 room) that works out to Rs. 7,560",
+      "started": 1795809281.744612,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/C-screenshot-ms_950cd5_scre_23cc0c.webm"
+    },
+    {
+      "uid": "ms_950cd5_scre_ec8520",
+      "site": 2,
+      "sees": "screenshot",
+      "status": "finished",
+      "steps": 10,
+      "looks": 13,
+      "tokens": 309697,
+      "seconds": 80.1,
+      "doing": "screenshot",
+      "said": "DONE: The first result is Red Thread Calangute (Calangute, Goa; 20\u201322 Dec 2026, 2 adults). The listing shows Rs. 3,780 per night before taxes and fees, so the 2-night total is Rs. 7,560 before taxes a",
+      "started": 1795809292.631598,
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/videos/C-screenshot-ms_950cd5_scre_ec8520.webm"
+    }
+  ],
+  "sites": [
+    {
+      "name": "Booking.com",
+      "url": "https://www.booking.com/"
+    },
+    {
+      "name": "Airbnb",
+      "url": "https://www.airbnb.com/"
+    },
+    {
+      "name": "Agoda",
+      "url": "https://www.agoda.com/"
+    }
+  ],
+  "flagsmith": {
+    "flag": "mr_smith_950cd5",
+    "experiment_id": 10
+  },
+  "verdict": {
+    "sites": [
+      {
+        "agents": 4,
+        "finished": 2,
+        "tokens": 1115244,
+        "steps": 12,
+        "seconds": 126,
+        "looks": 15,
+        "score": 27,
+        "name": "Booking.com"
+      },
+      {
+        "agents": 4,
+        "finished": 2,
+        "tokens": 328319,
+        "steps": 12,
+        "seconds": 64,
+        "looks": 14,
+        "score": 40,
+        "name": "Airbnb"
+      },
+      {
+        "agents": 4,
+        "finished": 3,
+        "tokens": 408377,
+        "steps": 10,
+        "seconds": 83,
+        "looks": 13,
+        "score": 53,
+        "name": "Agoda"
+      }
+    ],
+    "by_agent": {
+      "screenshot": [
+        {
+          "agents": 2,
+          "finished": 0,
+          "tokens": null,
+          "steps": null,
+          "seconds": 137,
+          "looks": null,
+          "score": 0
+        },
+        {
+          "agents": 2,
+          "finished": 2,
+          "tokens": 328319,
+          "steps": 12,
+          "seconds": 79,
+          "looks": 14,
+          "score": 80
+        },
+        {
+          "agents": 2,
+          "finished": 2,
+          "tokens": 444432,
+          "steps": 12,
+          "seconds": 92,
+          "looks": 15,
+          "score": 75
+        }
+      ],
+      "text": [
+        {
+          "agents": 2,
+          "finished": 2,
+          "tokens": 1115244,
+          "steps": 12,
+          "seconds": 115,
+          "looks": 15,
+          "score": 53
+        },
+        {
+          "agents": 2,
+          "finished": 0,
+          "tokens": null,
+          "steps": null,
+          "seconds": 50,
+          "looks": null,
+          "score": 0
+        },
+        {
+          "agents": 2,
+          "finished": 1,
+          "tokens": 336266,
+          "steps": 6,
+          "seconds": 74,
+          "looks": 8,
+          "score": 31
+        }
+      ]
+    },
+    "lines": [
+      "Booking.com: agent score 27/100. 2 of 4 agents finished, using 1,115,244 tokens and 12 steps on average.",
+      "Airbnb: agent score 40/100. 2 of 4 agents finished, using 328,319 tokens and 12 steps on average.",
+      "Agoda: agent score 53/100. 3 of 4 agents finished, using 408,377 tokens and 10 steps on average.",
+      "Easiest to hardest for agents: Agoda (53), then Airbnb (40), then Booking.com (27).",
+      "Agoda beats Airbnb: more agents finished (3 of 4 vs 2 of 4), 24% more tokens, 17% fewer steps.",
+      "Agoda beats Booking.com: more agents finished (3 of 4 vs 2 of 4), 63% fewer tokens, 17% fewer steps.",
+      "Screenshot agents: 0 of 2 finished on Booking.com; 2 of 2 finished on Airbnb (328,319 tokens each); 2 of 2 finished on Agoda (444,432 tokens each).",
+      "Text agents: 2 of 2 finished on Booking.com (1,115,244 tokens each); 0 of 2 finished on Airbnb; 1 of 2 finished on Agoda (336,266 tokens each).",
+      "Flagsmith counted 4 on Booking.com, 4 on Airbnb, 4 on Agoda. It gives its own verdict once each site has 50 agents.",
+      "Before/after video: /Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/before-after.mp4"
+    ],
+    "ranking": [
+      2,
+      1,
+      0
+    ],
+    "winner": 2,
+    "flagsmith": [
+      "Flagsmith counted 4 on Booking.com, 4 on Airbnb, 4 on Agoda. It gives its own verdict once each site has 50 agents."
+    ]
+  },
+  "done": true,
+  "task": "Find a place to stay in Goa, India for 2 adults, checking in on 20 December 2026 and checking out on 22 December 2026. Tell me the name and the total price of the first place in the search results. Rules: this is a real website. Never pay, never type payment details, never create an account, and never submit an order or a form that sends personal data. Reply DONE only if you fully completed the task, with the answer. Otherwise reply FAILED and say how far you got.",
+  "video": "before-after.mp4"
+}

@@ -17,7 +17,7 @@ h1 { margin:0; font-size:22px; letter-spacing:-.01em; }
 .fs b { color:var(--accent); }
 .fs a { color:var(--accent); }
 main { display:grid; grid-template-columns:repeat(var(--cols,2), minmax(0,1fr)); gap:16px; padding:12px 24px 24px; }
-@media (max-width: 820px) { main { grid-template-columns:1fr; padding:12px 16px; } header { padding:16px 16px 8px; } }
+@media (max-width: 1100px) { main { grid-template-columns:1fr; padding:12px 16px; } header { padding:16px 16px 8px; } }
 .site { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
 .site h2 { margin:0; font-size:18px; }
 .site .url { color:var(--muted); font-size:12px; word-break:break-all; }
@@ -86,7 +86,7 @@ function render(st) {
   const f = st.flagsmith;
   $('#fs').innerHTML = f
     ? `Flagsmith experiment <b>${esc(f.flag)}</b> is deciding which site each agent visits, and collecting steps, time, tokens and finishes.`
-    : st.sites.length === 2 ? 'Running without Flagsmith: agents are split evenly.' : '';
+    : st.sites.length > 1 ? 'Running without Flagsmith: agents are split evenly.' : '';
   st.sites.forEach((s, i) => {
     const ags = st.agents.filter((a) => a.site === i);
     const fin = ags.filter((a) => a.status === 'finished');
@@ -119,6 +119,7 @@ function render(st) {
     v.innerHTML = `<h2>Mr. Smith's verdict</h2>${st.verdict.lines.filter((l) => !l.startsWith('Before/after video')).map((l) => `<p>${esc(l)}</p>`).join('')}`
       + (st.video ? `<video src="${window.STATIC ? '' : '/video/'}${st.video}" controls autoplay muted loop playsinline></video>` : '');
     if (st.verdict.winner != null) document.getElementById('site' + st.verdict.winner).style.borderColor = 'var(--good)';
+    if (st.verdict.ranking && st.verdict.ranking.length > 2) document.getElementById('site' + st.verdict.ranking.at(-1)).style.borderColor = 'var(--bad)';
   }
 }
 

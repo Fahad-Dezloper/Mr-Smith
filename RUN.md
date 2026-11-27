@@ -6,7 +6,7 @@ You need Docker and [Claude Code](https://claude.com/claude-code), logged in. Py
 ```bash
 ./mr-smith
 ```
-It sets up Python, starts Flagsmith in Docker, and sends 8 Claude agents to two copies of the shop: the messy one and the agent-friendly one. Flagsmith decides which shop each agent visits.
+It sets up Python, starts Flagsmith in Docker, and sends 8 Claude agents to two versions of our shop: before and after Mr. Smith. Flagsmith decides which version each agent visits.
 
 A live page opens at http://localhost:47300. You watch every agent's screen, steps, screenshots and tokens as it works. At the end you get:
 - the verdict in plain words, in the terminal and on the page;
@@ -20,7 +20,7 @@ Everything is saved in `runner/results/mr-smith-<id>/`, including `report.html`.
 ./mr-smith https://your-site.com https://your-new-site.com --task "Find the pricing page and pick the cheapest plan"
 ./mr-smith https://your-site.com --task "Book a demo"
 ```
-- **Two URLs** compare them with a Flagsmith experiment. **One URL** scores a single site.
+- **Two to four URLs** compare them with a Flagsmith experiment. **One URL** scores a single site.
 - On real sites the agents never pay, sign up or send personal data. They stop at that step and report how far they got.
 - Only test sites you own or are allowed to test.
 
@@ -55,7 +55,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/
 3. Save that key in `runner/config.local.json` as `{"envKey":"<key>"}`. It's gitignored.
 4. Optional: see the shop as a human at http://localhost:5179/shop/index.html?debug, or as an agent with `&actor=agent`.
 
-### 3. Experiment 1: messy vs agent-friendly
+### 3. Experiment 1: before vs after
 ```bash
 .venv/bin/python runner/run_claude_code_agents.py --harness aria       --runs 40 --model haiku
 .venv/bin/python runner/run_claude_code_agents.py --harness screenshot --runs 40 --model haiku --port 47112

@@ -1,0 +1,10 @@
+Booking.com: agent score 27/100. 2 of 4 agents finished, using 1,115,244 tokens and 12 steps on average.
+Airbnb: agent score 40/100. 2 of 4 agents finished, using 328,319 tokens and 12 steps on average.
+Agoda: agent score 53/100. 3 of 4 agents finished, using 408,377 tokens and 10 steps on average.
+Easiest to hardest for agents: Agoda (53), then Airbnb (40), then Booking.com (27).
+Agoda beats Airbnb: more agents finished (3 of 4 vs 2 of 4), 24% more tokens, 17% fewer steps.
+Agoda beats Booking.com: more agents finished (3 of 4 vs 2 of 4), 63% fewer tokens, 17% fewer steps.
+Screenshot agents: 0 of 2 finished on Booking.com; 2 of 2 finished on Airbnb (328,319 tokens each); 2 of 2 finished on Agoda (444,432 tokens each).
+Text agents: 2 of 2 finished on Booking.com (1,115,244 tokens each); 0 of 2 finished on Airbnb; 1 of 2 finished on Agoda (336,266 tokens each).
+Flagsmith counted 4 on Booking.com, 4 on Airbnb, 4 on Agoda. It gives its own verdict once each site has 50 agents.
+Before/after video: /Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-950cd5/before-after.mp4

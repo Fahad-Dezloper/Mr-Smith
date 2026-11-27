@@ -27,6 +27,9 @@ METRICS = [
 ]
 
 
+KEYS = ["control", "site_b", "site_c", "site_d"]  # Flagsmith variant keys, one per site
+
+
 def _list(d):
     return d if isinstance(d, list) else d.get("results", [])
 
@@ -92,41 +95,49 @@ class Flagsmith:
         if not CONFIG.exists():
             CONFIG.write_text(json.dumps({"envKey": self.env_key}))
 
-    def start_experiment(self, tag: str, url_a: str, url_b: str, task: str) -> dict:
-        """A new flag (value = the URL to visit) and a running experiment for agents only."""
+    def start_experiment(self, tag: str, urls: list[str], task: str) -> dict:
+        """A new flag (value = the URL to visit) and a running experiment for agents only.
+        The first URL is the control; every other URL is a variant with an equal share."""
         name = f"mr_smith_{tag}"
+        self.urls = urls
         f = self.call("POST", f"projects/{self.project}/features/", {
-            "name": name, "type": "MULTIVARIATE", "initial_value": url_a, "default_enabled": True,
-            "description": f"Mr. Smith: which site agents visit. A = {url_a}  B = {url_b}",
-            "multivariate_options": [{"type": "unicode", "string_value": url_b, "default_percentage_allocation": 0}]})
-        opt = _list(self.call("GET", f"projects/{self.project}/features/{f['id']}/mv-options/"))[0]
-        if opt.get("key") != "site_b":  # nested create drops `key`; PUT the full object (Flagsmith bug we found)
-            body = {k: v for k, v in opt.items() if k not in ("id", "uuid")}
-            opt = self.call("PUT", f"projects/{self.project}/features/{f['id']}/mv-options/{opt['id']}/", {**body, "feature": f["id"], "key": "site_b"})
+            "name": name, "type": "MULTIVARIATE", "initial_value": urls[0], "default_enabled": True,
+            "description": "Mr. Smith: which site agents visit. " + "  ".join(f"{KEYS[i]} = {u}" for i, u in enumerate(urls)),
+            "multivariate_options": [{"type": "unicode", "string_value": u, "default_percentage_allocation": 0} for u in urls[1:]]})
+        opts = _list(self.call("GET", f"projects/{self.project}/features/{f['id']}/mv-options/"))
+        share = 100 // len(urls)
+        mv = []
+        for opt in opts:
+            key = KEYS[urls.index(opt["string_value"])]
+            if opt.get("key") != key:  # nested create drops `key`; PUT the full object (Flagsmith bug we found)
+                body = {k: v for k, v in opt.items() if k not in ("id", "uuid")}
+                opt = self.call("PUT", f"projects/{self.project}/features/{f['id']}/mv-options/{opt['id']}/", {**body, "feature": f["id"], "key": key})
+            mv.append({"multivariate_feature_option": opt["id"], "percentage_allocation": share})
         exp = self.call("POST", f"environments/{self.env_key}/experiments/", {
             "feature": f["id"], "name": f"Mr. Smith {tag}",
-            "hypothesis": f"Agents doing this task use fewer tokens and steps, and finish more often, on site B. Task: {task}"[:1000],
+            "hypothesis": f"Agents doing this task finish more often, with fewer tokens and steps, on one of these sites. Task: {task}"[:1000],
             "metrics": [{"metric": self.metric_ids[m["key"]], "expected_direction": m["expected"]} for m in METRICS],
-            "experiment_rollout": {"enabled": True, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": url_a},
-                                   "multivariate_feature_state_values": [{"multivariate_feature_option": opt["id"], "percentage_allocation": 50}],
+            "experiment_rollout": {"enabled": True, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": urls[0]},
+                                   "multivariate_feature_state_values": mv,
                                    "audience": {"match": "any", "segment_ids": [self.segment]}}})
         self.call("POST", f"environments/{self.env_key}/experiments/{exp['id']}/start/")
-        self.feature, self.experiment, self.url_b = name, exp["id"], url_b
-        return {"flag": name, "experiment_id": exp["id"], "url": f"{self.base}/project/{self.project}/environment/{self.env_key}/experiments/{exp['id']}"}
+        self.feature, self.experiment = name, exp["id"]
+        return {"flag": name, "experiment_id": exp["id"]}
 
     # ---------- what an app would do ----------
     def site_for(self, uid: str) -> int:
-        """Ask Flagsmith which site this agent gets. 0 = A, 1 = B."""
+        """Ask Flagsmith which site this agent gets: the index of its URL."""
         r = self.http.post(self.api + "identities/", headers={"X-Environment-Key": self.env_key},
                            json={"identifier": uid, "traits": [{"trait_key": "actor", "trait_value": "agent"}]})
         r.raise_for_status()
         flag = next(x for x in r.json()["flags"] if x["feature"]["name"] == self.feature)
-        return 1 if flag.get("feature_state_value") == self.url_b else 0
+        v = flag.get("feature_state_value")
+        return self.urls.index(v) if v in self.urls else 0
 
     def assign(self, prefix: str, per_site: int) -> list[list[str]]:
         """Enrol agents until each site has `per_site` of them. Flagsmith picks the site for every agent."""
-        arms: list[list[str]] = [[], []]
-        for _ in range(per_site * 20):
+        arms: list[list[str]] = [[] for _ in self.urls]
+        for _ in range(per_site * 30):
             if all(len(a) >= per_site for a in arms):
                 break
             uid = f"{prefix}_{secrets.token_hex(3)}"
@@ -143,7 +154,7 @@ class Flagsmith:
 
     def exposure(self, uid: str, arm: int):
         self.send([{"event": "$flag_exposure", "feature_name": self.feature, "identifier": uid,
-                    "value": "site_b" if arm else "control", "metadata": {"experiment_id": self.experiment, "source": "mr-smith"}}])
+                    "value": KEYS[arm], "metadata": {"experiment_id": self.experiment, "source": "mr-smith"}}])
 
     def report(self, uid: str, finished: bool, steps: int, ms: int, tokens: int):
         ev = [{"event": "agent_steps", "identifier": uid, "value": steps},
