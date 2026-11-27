@@ -1,9 +1,12 @@
 // Toggle Supply Co. — a small shop whose *agent experience* is A/B tested with
 // Flagsmith. Humans always get "classic". Visitors detected as AI agents are
 // enrolled in the `agent_experience` experiment: classic vs agent_ready.
+// Experiment 2 (`size_picker`) then tests, on top of the shipped agent_ready
+// checkout, a native <select> for size against visible size buttons.
 import { detectActor } from './agent-detect.js';
 
 const FEATURE = 'agent_experience';
+const SIZE_FEATURE = 'size_picker'; // experiment 2: dropdown (control) vs buttons
 const params = new URLSearchParams(location.search);
 const saved = (() => { try { return JSON.parse(localStorage.getItem('agent-ab-config') || '{}'); } catch { return {}; } })();
 const API = params.get('api') || saved.apiBase || 'http://localhost:8000/api/v1/';
@@ -42,7 +45,8 @@ const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
 const $overlays = document.getElementById('overlays');
 const h = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const agentReady = () => variant === 'agent_ready';
+const agentReady = () => variant.startsWith('agent_ready');
+const sizeButtons = () => variant === 'agent_ready_v2'; // agent_ready + size_picker=buttons
 const count = () => cart.get().reduce((n, i) => n + i.qty, 0);
 
 function renderNav() {
@@ -74,12 +78,21 @@ function product(id) {
   if (agentReady()) {
     $app.innerHTML = `<article class="pdp"><div class="art big">${p.emoji}</div><div>
       <h1>${h(p.name)}</h1><p class="price">$${p.price}</p><p>${h(p.blurb)}</p>
-      <label for="size">Size</label>
-      <select id="size" name="size"><option value="">Choose a size</option>${SIZES.map((s) => `<option value="${s}">${s}</option>`).join('')}</select>
+      ${sizeButtons()
+        ? `<fieldset class="sizes"><legend>Size</legend>${SIZES.map((s) => `<button type="button" class="size" aria-pressed="false" data-size="${s}">${s}</button>`).join('')}</fieldset>
+           <p id="chosen" class="muted">No size selected</p>`
+        : `<label for="size">Size</label>
+           <select id="size" name="size"><option value="">Choose a size</option>${SIZES.map((s) => `<option value="${s}">${s}</option>`).join('')}</select>`}
       <button class="btn" id="add">Add to cart</button>
       <p id="msg" role="status" class="muted"></p></div></article>`;
+    let picked = '';
+    document.querySelectorAll('button.size').forEach((b) => { b.onclick = () => {
+      picked = b.dataset.size;
+      document.querySelectorAll('button.size').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.getElementById('chosen').textContent = `Selected size: ${picked}`;
+    }; });
     document.getElementById('add').onclick = () => {
-      const size = document.getElementById('size').value;
+      const size = sizeButtons() ? picked : document.getElementById('size').value;
       if (!size) { document.getElementById('msg').textContent = 'Please choose a size first.'; return; }
       addToCart(p, size);
       document.getElementById('msg').innerHTML = `Added ${h(p.name)} (${size}) to your cart. <a href="#/cart">Go to cart</a>`;
@@ -225,10 +238,15 @@ function cookieBanner() {
         enableEvents: true, eventProcessorConfig: { eventsApiUrl: API.replace(/v1\/$/, ''), flushInterval: 2000 },
       });
       const flag = flagsmith.getExperimentFlag(FEATURE); // records the exposure for enrolled agents
-      if (flag && flag.variant === 'agent_ready') variant = 'agent_ready';
+      // agent_ready either from experiment 1, or because experiment 1 was completed and shipped it.
+      if ((flag && flag.variant === 'agent_ready') || flagsmith.getValue(FEATURE) === 'agent_ready') variant = 'agent_ready';
+      if (variant === 'agent_ready') {
+        const sp = flagsmith.getExperimentFlag(SIZE_FEATURE); // experiment 2 exposure (agents only)
+        if (sp && sp.variant === 'buttons') variant = 'agent_ready_v2';
+      }
     } catch (e) { console.warn('Flagsmith unavailable, using classic', e); }
-  } else if (params.get('variant') === 'agent_ready') {
-    variant = 'agent_ready'; // offline preview only (no Flagsmith key): used by the shortest-path baseline
+  } else if (['agent_ready', 'agent_ready_v2'].includes(params.get('variant'))) {
+    variant = params.get('variant'); // offline preview only (no Flagsmith key): used by the shortest-path baseline
   }
   document.documentElement.dataset.variant = variant;
   window.addEventListener('hashchange', route);

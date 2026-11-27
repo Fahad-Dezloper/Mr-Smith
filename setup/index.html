@@ -13,6 +13,9 @@
 </ul>
 It is safe to re-run.</p>
 <button id="go">Run setup</button>
+<p><b>Experiment 2</b> (after batch 1): completes experiment 1 by shipping <code>agent_ready</code> with the same flag, then creates flag
+<b>size_picker</b> (<code>dropdown</code> → <code>buttons</code>) and a second running experiment for agents. Safe to re-run.</p>
+<button id="go2">Run experiment 2 setup</button>
 <pre id="log"></pre>
 <script type="module">
 const API = 'http://localhost:8000/api/v1/';
@@ -70,7 +73,7 @@ async function setup() {
   }
   log(`✓ ${metrics.length} metrics`);
 
-  let exp = list(await call('GET', `environments/${env.api_key}/experiments/`)).find((x) => (x.feature?.id ?? x.feature) === feature.id && x.status !== 'completed');
+  let exp = list(await call('GET', `environments/${env.api_key}/experiments/`)).find((x) => (x.feature?.id ?? x.feature) === feature.id); // includes a completed one (experiment 2 completes it)
   if (!exp) exp = await call('POST', `environments/${env.api_key}/experiments/`, {
     feature: feature.id, name: 'Agent-ready checkout',
     hypothesis: 'For AI-agent visitors, an agent-ready checkout (named buttons, labelled fields, no blocking pop-ups) cuts steps to purchase by 30%+ and raises completion, without changing the human experience.',
@@ -79,7 +82,8 @@ async function setup() {
       multivariate_feature_state_values: [{ multivariate_feature_option: opt.id, percentage_allocation: 50 }],
       audience: { match: 'any', segment_ids: [seg.id] } },
   });
-  if (exp.status !== 'running') { await call('POST', `environments/${env.api_key}/experiments/${exp.id}/start/`); log('✓ experiment started'); }
+  if (exp.status === 'completed') log('✓ experiment 1 completed');
+  else if (exp.status !== 'running') { await call('POST', `environments/${env.api_key}/experiments/${exp.id}/start/`); log('✓ experiment started'); }
   else log('✓ experiment running');
 
   const out = { apiBase: API, envKey: env.api_key, experimentId: exp.id, projectId: project.id };
@@ -87,6 +91,49 @@ async function setup() {
   log('\nDone:\n' + JSON.stringify(out, null, 2));
   window.__setup = out;
 }
+async function setupExperiment2() {
+  await setup();
+  const { envKey, experimentId, projectId } = window.__setup;
+  const exps = list(await call('GET', `environments/${envKey}/experiments/`));
+  const exp1 = exps.find((x) => x.id === experimentId) || exps.find((x) => x.name === 'Agent-ready checkout');
+  const f1 = list(await call('GET', `projects/${projectId}/features/?search=agent_experience`)).find((f) => f.name === 'agent_experience');
+  const ready = list(await call('GET', `projects/${projectId}/features/${f1.id}/mv-options/`)).find((o) => o.key === 'agent_ready');
+  if (exp1 && exp1.status !== 'completed') {
+    window.__exp1Results = await call('GET', `environments/${envKey}/experiments/${exp1.id}/results/`).catch(() => null);
+    await call('POST', `environments/${envKey}/experiments/${exp1.id}/complete/`, { rollout_decision: 'variant', rollout_variant: ready.id });
+    log('✓ experiment 1 completed: agent_ready shipped');
+  } else log('✓ experiment 1 already completed');
+
+  const seg = list(await call('GET', `projects/${projectId}/segments/`)).find((s) => s.name === 'ai_agents');
+  let f2 = list(await call('GET', `projects/${projectId}/features/?search=size_picker`)).find((f) => f.name === 'size_picker');
+  if (!f2) f2 = await call('POST', `projects/${projectId}/features/`, { name: 'size_picker', type: 'MULTIVARIATE', initial_value: 'dropdown', default_enabled: true, description: 'How the agent-ready product page asks for a size',
+    multivariate_options: [{ type: 'unicode', string_value: 'buttons', default_percentage_allocation: 0 }] });
+  let opt = list(await call('GET', `projects/${projectId}/features/${f2.id}/mv-options/`))[0];
+  if (opt.key !== 'buttons') {
+    const { id, uuid, ...rest } = opt; // same Flagsmith workaround as above
+    opt = await call('PUT', `projects/${projectId}/features/${f2.id}/mv-options/${id}/`, { ...rest, feature: f2.id, key: 'buttons' });
+  }
+  log(`✓ flag size_picker, variant key ${opt.key}`);
+
+  const all = list(await call('GET', `environments/${envKey}/experiment-metrics/`));
+  const metrics = METRICS.map((m) => ({ metric: all.find((x) => x.name === m.name).id, expected_direction: m.expected }));
+  let exp2 = list(await call('GET', `environments/${envKey}/experiments/`)).find((x) => (x.feature?.id ?? x.feature) === f2.id && x.status !== 'completed');
+  if (!exp2) exp2 = await call('POST', `environments/${envKey}/experiments/`, {
+    feature: f2.id, name: 'Visible size buttons',
+    hypothesis: 'Batch 1 showed screenshot agents cannot see a native <select> option list. Visible, labelled size buttons keep the accessibility-tree win and remove the screenshot-agent failures, lowering tokens per run for agents overall.',
+    metrics,
+    experiment_rollout: { enabled: true, rollout_percentage: 100, feature_state_value: { type: 'string', value: 'dropdown' },
+      multivariate_feature_state_values: [{ multivariate_feature_option: opt.id, percentage_allocation: 50 }],
+      audience: { match: 'any', segment_ids: [seg.id] } },
+  });
+  if (exp2.status !== 'running') { await call('POST', `environments/${envKey}/experiments/${exp2.id}/start/`); log('✓ experiment 2 started'); }
+  else log('✓ experiment 2 running');
+  window.__setup2 = { ...window.__setup, experiment2Id: exp2.id };
+  localStorage.setItem('agent-ab-config', JSON.stringify(window.__setup2));
+  log('\nExperiment 2:\n' + JSON.stringify(window.__setup2, null, 2));
+}
+document.getElementById('go2').onclick = () => setupExperiment2().catch((e) => log('✗ ' + e.message));
 document.getElementById('go').onclick = () => setup().catch((e) => log('✗ ' + e.message));
 if (location.hash === '#auto') document.getElementById('go').click();
+if (location.hash === '#exp2') document.getElementById('go2').click();
 </script>

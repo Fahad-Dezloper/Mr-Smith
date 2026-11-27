@@ -57,3 +57,25 @@ The agent prompt contains only the task and the tool usage, with no hints about 
 - **Passive detection** catches automation like ours (`navigator.webdriver`, headless UA) and agents that declare themselves (`Claude-Agent` UA, Claude in Chrome's `claude-agent-*` page markers). It **misses** agents running in a person's own browser (Atlas, Comet, Edge Copilot) and stealth cloud browsers. ChatGPT agent's signed `Signature-Agent` header is visible only server-side.
 - **Scope:** one shop, one task, one model, two harnesses. The variants change several things at once, so the result is about the bundle, not any single fix.
 - **Smoke tests:** a handful of smoke-test runs, two of them with an earlier, coached harness, are also in the Flagsmith experiment. The repo's analysis uses only the pre-registered batch.
+
+---
+
+# Experiment 2: visible size buttons (pre-registered before any run)
+
+## Why
+Batch 1 showed `agent_ready` halving tokens for accessibility-tree agents but *hurting* screenshot agents: the option list of a native `<select>` never appears in a screenshot, so 2 of 18 vision agents gave up and the rest wasted about 2 steps on the size picker.
+
+## What changed in Flagsmith
+1. **Experiment 1 completed** with rollout decision *variant*: `agent_experience` now serves `agent_ready` to everyone. Its changes are ordinary accessibility fixes, so humans get them too.
+2. **New multivariate flag `size_picker`**: control `dropdown` (the native select), variant key `buttons`. The buttons are visible, labelled S/M/L/XL buttons in a "Size" group with `aria-pressed`, plus a visible "Selected size: M" line.
+3. **New experiment "Visible size buttons"**: audience `ai_agents`, 50/50, the same 4 metrics.
+
+In our data the two arms are called `agent_ready` (dropdown) and `agent_ready_v2` (buttons). Shortest path, from `runner/baseline.py`, is 10 for agent_ready and 11 for agent_ready_v2, because a Playwright `select_option` doesn't fire a trusted change event and so isn't counted.
+
+## Hypothesis
+Visible size buttons keep the accessibility-tree result and remove the screenshot-agent failures, so **tokens per run fall for agents overall**, and completion is not worse for either harness.
+
+## Sample and decision
+- **60 runs per harness** (about 30 per arm), 120 in total, Claude Haiku, fixed in advance. That puts both arms above Flagsmith's 50-identity floor, so its engine returns a verdict.
+- **Decision:** ship `buttons` if Flagsmith's chance to win on LLM tokens is above 95% and completion is not worse in either harness. If the two harnesses disagree, we report that instead of a pooled win.
+- Four exposure-only page checks (`snap2_*`) were made while verifying the setup, and are in Flagsmith's counts.

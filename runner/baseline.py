@@ -44,11 +44,24 @@ async def agent_ready(page):                                   # cookie bar is n
     await page.click("text=Place order")
 
 
+async def agent_ready_v2(page):                                # experiment 2: visible size buttons
+    await page.click("text=View Feature Flag Socks")
+    await page.click("button.size[data-size=M]")
+    await page.click("#add")
+    await page.click("text=Go to cart")
+    await page.click("text=Checkout")
+    await page.fill("#name", NAME)
+    await page.fill("#email", EMAIL)
+    await page.fill("#address", ADDR)
+    await page.check("#terms")
+    await page.click("text=Place order")
+
+
 async def main():
     out = {}
     async with async_playwright() as pw:
         b = await pw.chromium.launch()
-        for variant, fn in (("classic", classic), ("agent_ready", agent_ready)):
+        for variant, fn in (("classic", classic), ("agent_ready", agent_ready), ("agent_ready_v2", agent_ready_v2)):
             ctx = await b.new_context()
             page = await ctx.new_page()
             await page.goto(f"{SHOP}?variant={variant}&uid=baseline")

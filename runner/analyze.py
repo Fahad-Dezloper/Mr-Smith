@@ -11,7 +11,9 @@ import random
 import statistics as st
 import sys
 
-SHORTEST = {"classic": 13, "agent_ready": 10}  # from runner/baseline.py
+SHORTEST = {"classic": 13, "agent_ready": 10, "agent_ready_v2": 11}  # from runner/baseline.py
+# Experiment 1: classic vs agent_ready. Experiment 2: agent_ready vs agent_ready_v2 (size buttons).
+ORDER = ["classic", "agent_ready", "agent_ready_v2"]
 random.seed(7)
 
 
@@ -43,32 +45,36 @@ def boot_diff(a, b, n=4000):
 def main(paths):
     rows = [json.loads(l) for p in paths for l in open(p) if l.strip()]
     print(f"{len(rows)} runs from {len(paths)} file(s)\n")
-    for h in sorted({r.get("harness", "?") for r in rows}):
+    groups = [(h, [r for r in rows if r.get("harness") == h]) for h in sorted({r.get("harness", "?") for r in rows})]
+    if len(groups) > 1:
+        groups.append(("all harnesses pooled (what Flagsmith sees)", rows))
+    for h, hrows in groups:
         print(f"=== harness: {h} ===")
+        variants = [v for v in ORDER if any(r["variant"] == v for r in hrows)]
         by = {}
-        for v in ("classic", "agent_ready"):
-            vs = [r for r in rows if r.get("harness") == h and r["variant"] == v]
+        for v in variants:
+            vs = [r for r in hrows if r["variant"] == v]
             ok = [r for r in vs if r["success"]]
             excess = [r["shop_steps"] - SHORTEST[v] for r in ok]
             tok = [r["tokens"] for r in ok]
             secs = [r["seconds"] for r in ok]
             lo, hi = wilson(len(ok), len(vs))
-            by[v] = {"excess": excess, "tokens": tok, "secs": secs}
-            if not vs:
-                continue
-            print(f"  {v:12} n={len(vs):2}  completed {len(ok)}/{len(vs)} ({len(ok)/len(vs):.0%}, 95% CI {lo:.0%}-{hi:.0%})")
+            by[v] = {"excess": excess, "tokens": tok, "secs": secs, "all_tokens": [r["tokens"] for r in vs]}
+            print(f"  {v:14} n={len(vs):2}  completed {len(ok)}/{len(vs)} ({len(ok)/len(vs):.0%}, 95% CI {lo:.0%}-{hi:.0%})")
             if ok:
                 elo, ehi = boot(excess)
                 tlo, thi = boot(tok)
-                print(f"               excess steps over shortest path: mean {st.mean(excess):.1f} (CI {elo:.1f}-{ehi:.1f}), median {st.median(excess)}")
-                print(f"               tokens per successful purchase:  mean {st.mean(tok):,.0f} (CI {tlo:,.0f}-{thi:,.0f}), median {st.median(tok):,.0f}")
-                print(f"               seconds per purchase:            mean {st.mean(secs):.0f}, median {st.median(secs):.0f}")
-        if by.get("classic") and by.get("agent_ready") and by["classic"]["tokens"] and by["agent_ready"]["tokens"]:
-            for k, label in (("excess", "excess steps"), ("tokens", "tokens"), ("secs", "seconds")):
-                a, c = by["agent_ready"][k], by["classic"][k]
-                lo, hi, p = boot_diff(a, c)
+                print(f"                 excess steps over shortest path: mean {st.mean(excess):.1f} (CI {elo:.1f}-{ehi:.1f}), median {st.median(excess)}")
+                print(f"                 tokens per successful purchase:  mean {st.mean(tok):,.0f} (CI {tlo:,.0f}-{thi:,.0f}), median {st.median(tok):,.0f}")
+                print(f"                 tokens per run (incl. failures): mean {st.mean(by[v]['all_tokens']):,.0f}")
+                print(f"                 seconds per purchase:            mean {st.mean(secs):.0f}, median {st.median(secs):.0f}")
+        if len(variants) == 2 and all(by[v]["tokens"] for v in variants):
+            c_name, t_name = variants
+            for k, label in (("excess", "excess steps"), ("tokens", "tokens/success"), ("all_tokens", "tokens/run"), ("secs", "seconds")):
+                a, c = by[t_name][k], by[c_name][k]
+                lo, hi, pr = boot_diff(a, c)
                 rel = (st.mean(a) - st.mean(c)) / st.mean(c) if st.mean(c) else float("nan")
-                print(f"  agent_ready - classic, {label:12}: {st.mean(a) - st.mean(c):+,.1f} ({rel:+.0%}), 95% CI {lo:+,.1f} to {hi:+,.1f}, P(agent_ready lower) = {p:.0%}")
+                print(f"  {t_name} - {c_name}, {label:14}: {st.mean(a) - st.mean(c):+,.1f} ({rel:+.0%}), 95% CI {lo:+,.1f} to {hi:+,.1f}, P({t_name} lower) = {pr:.0%}")
         print()
 
 
