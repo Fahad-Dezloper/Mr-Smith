@@ -418,6 +418,8 @@ async def main() -> None:
     p.add_argument("--max-budget", type=float, default=1.0)
     p.add_argument("--timeout", type=int, default=600)
     p.add_argument("--no-flagsmith", action="store_true", help="skip Flagsmith and split agents evenly")
+    p.add_argument("--metrics", help="comma-separated metrics for the Flagsmith experiment (tokens, steps, finished, time); default all")
+    p.add_argument("--exp-name", help="name for the Flagsmith experiment")
     p.add_argument("--ship", action="store_true", help="at the end, ship the winner to agents only, with Flagsmith")
     p.add_argument("--no-feedback-ask", action="store_true", help="give agents only the task, without asking them for feedback")
     p.add_argument("--ask-visitors", action="store_true", help="demo shop shows its own 'How was your experience?' box")
@@ -467,7 +469,8 @@ async def main() -> None:
                 url = f"{shop}?key={fs.env_key}&uid={{uid}}"
                 for s in state["sites"]:
                     s.update(url=url, in_page=True)
-                state["flagsmith"] = fs.start_flag_experiment(tag, [s["value"] for s in state["sites"]], state["task"])
+                state["flagsmith"] = fs.start_flag_experiment(tag, [s["value"] for s in state["sites"]], state["task"],
+                                                              metrics=args.metrics.split(",") if args.metrics else None, name=args.exp_name)
                 state["flagsmith"]["url"] = url.split("&uid=")[0]
                 human = fs.value_for("human")
                 state["flagsmith"]["humans_get"] = next((s["name"] for s in state["sites"] if s["value"] == human), human)

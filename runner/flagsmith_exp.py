@@ -133,7 +133,7 @@ class Flagsmith:
     def _feature(self, name: str):
         return next((f for f in _list(self.call("GET", f"projects/{self.project}/features/?search={name}")) if f["name"] == name), None)
 
-    def start_flag_experiment(self, tag: str, values: list[str], task: str) -> dict:
+    def start_flag_experiment(self, tag: str, values: list[str], task: str, metrics: list[str] | None = None, name: str | None = None) -> dict:
         """Experiment on the shop's own flag. Humans keep the first value; agents are split."""
         f = self._feature(self.CHECKOUT) or self.call("POST", f"projects/{self.project}/features/", {
             "name": self.CHECKOUT, "type": "MULTIVARIATE", "initial_value": values[0], "default_enabled": True,
@@ -154,9 +154,10 @@ class Flagsmith:
                 opt = self.call("PUT", f"projects/{self.project}/features/{f['id']}/mv-options/{opt['id']}/", {**body, "feature": f["id"], "key": key})
             mv.append({"multivariate_feature_option": opt["id"], "percentage_allocation": 100 // len(values)})
         exp = self.call("POST", f"environments/{self.env_key}/experiments/", {
-            "feature": f["id"], "name": f"Mr. Smith {tag}",
+            "feature": f["id"], "name": name or f"Mr. Smith {tag}",
             "hypothesis": f"Agents finish more often, with fewer tokens and steps, on the agent-ready checkout. Task: {task}"[:1000],
-            "metrics": [{"metric": self.metric_ids[m["key"]], "expected_direction": m["expected"]} for m in METRICS],
+            # Flagsmith shows the metric with the lowest id as primary, so `metrics` picks which ones this experiment tracks.
+            "metrics": [{"metric": self.metric_ids[m["key"]], "expected_direction": m["expected"]} for m in METRICS if not metrics or m["key"] in metrics],
             "experiment_rollout": {"enabled": True, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": values[0]},
                                    "multivariate_feature_state_values": mv, "audience": {"match": "any", "segment_ids": [self.segment]}}})
         self.call("POST", f"environments/{self.env_key}/experiments/{exp['id']}/start/")
