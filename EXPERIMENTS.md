@@ -40,6 +40,8 @@ We built a small shop, Toggle Supply Co., in two versions.
 - **Before:** a cookie pop-up you can't close, a fake dropdown, and buttons that are only icons.
 - **After:** real buttons, labelled fields, visible size buttons and no pop-ups.
 
+Both versions live at the same URL. The shop asks Flagsmith which checkout to show: humans get Before, and Flagsmith's experiment splits agents between the two. After the run, Mr. Smith shipped the winner to agents only.
+
 **The prompt every agent got:**
 > Buy one pair of Feature Flag Socks in size M from this online shop. Ship them to: Asha Rao, 12 Lake Road, Pune 411001, asha.rao@example.com.
 
@@ -50,10 +52,15 @@ We built a small shop, Toggle Supply Co., in two versions.
 | | Before Mr. Smith | After Mr. Smith |
 |---|---|---|
 | Agents who bought the socks | 4 of 4 | 4 of 4 |
-| Tokens per purchase | 283,551 | **160,138 (44% fewer)** |
-| Steps per purchase | 17 | **12 (29% fewer)** |
-| Time per agent | 80 s | **53 s** |
-| Agent score | 74 / 100 | **95 / 100** |
+| Tokens per purchase | 261,482 | **139,669 (47% fewer)** |
+| Steps per purchase | 16 | **12 (25% fewer)** |
+| Time per agent | 85 s | **59 s** |
+| Agent score | 75 / 100 | **97 / 100** |
+
+**What the agents told each version to fix**, in their own words:
+- **Before:** "The newsletter 'Wait! 10% off' popup appeared right after I picked a size and blocked the size dropdown until I closed it."
+- **Before:** "The cookie banner and newsletter popup covered the product card and size selector, so every click timed out with no explanation."
+- **After:** "The checkout form has no state or pincode fields... Adding labeled fields for city, state, and postal code would make addresses like this clearer to enter." That's the next experiment.
 
 Raw data: [summary](results/our-shop-summary.txt) · [every agent, full detail](results/our-shop-run.json)
 

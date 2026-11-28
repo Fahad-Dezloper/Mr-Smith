@@ -1,156 +1,177 @@
 {
   "agents": [
     {
-      "uid": "ms_19582e_text_62eeab",
+      "uid": "ms_831097_text_faf6ba",
       "site": 0,
       "sees": "text",
       "status": "finished",
       "steps": 16,
       "looks": 17,
-      "tokens": 141704,
-      "seconds": 69.2,
+      "tokens": 155253,
+      "seconds": 75.8,
       "doing": "click e76",
-      "said": "DONE. I bought one Feature Flag Socks in size M for $12 and shipped them to Asha Rao, 12 Lake Road, Pune 411001, with confirmation sent to asha.rao@example.com. The order is TS-89495.",
-      "started": 1795808588.3592708,
-      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/videos/A-text-ms_19582e_text_62eeab.webm"
+      "said": "DONE: Ordered one pair of Feature Flag Socks in size M ($12) for Asha Rao, shipping to 12 Lake Road, Pune 411001, with confirmation to asha.rao@example.com. The order number is TS-11468.",
+      "started": 1795858308.647268,
+      "served": "Before Mr. Smith",
+      "feedback": "The cookie banner and newsletter popup covered the product card and size selector, so every click timed out with no explanation. The site should keep these overlays from intercepting clicks, or at least make them easy to dismiss, and it should show a visible checked state on the T&C control.",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/videos/A-text-ms_831097_text_faf6ba.webm"
     },
     {
-      "uid": "ms_19582e_text_7c8e0d",
+      "uid": "ms_831097_text_78ffb1",
       "site": 0,
       "sees": "text",
       "status": "finished",
-      "steps": 18,
+      "steps": 16,
+      "looks": 17,
+      "tokens": 179438,
+      "seconds": 77.9,
+      "doing": "click e76",
+      "said": "DONE: I bought one Feature Flag Socks in size M for $12 and placed the order. The confirmation shows order TS-37140, shipping to Asha Rao, 12 Lake Road, Pune 411001, with the confirmation going to ash",
+      "started": 1795858308.644707,
+      "served": "Before Mr. Smith",
+      "feedback": "The cookie banner and the newsletter popup both sat over the product cards and size selector, and the clicks on them timed out with no hint about what was blocking. The site should keep the cookie banner from covering the page, and it should not show the \"Wait! 10% off\" popup while a product is bein",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/videos/A-text-ms_831097_text_78ffb1.webm"
+    },
+    {
+      "uid": "ms_831097_text_cbe150",
+      "site": 1,
+      "sees": "text",
+      "status": "finished",
+      "steps": 10,
+      "looks": 11,
+      "tokens": 82584,
+      "seconds": 45.1,
+      "doing": "click e75",
+      "said": "DONE: Ordered one Feature Flag Socks in size M ($12). The order is confirmed as TS-91901 and shipping to Asha Rao, 12 Lake Road, Pune 411001, with confirmation to asha.rao@example.com.",
+      "started": 1795858308.642186,
+      "served": "After Mr. Smith",
+      "feedback": "The checkout form has no state or pincode fields and doesn't say what the shipping address should look like, so I had to guess the format for \"12 Lake Road, Pune 411001\". Adding labeled fields for city, state, and postal code would make addresses like this clearer to enter.",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/videos/B-text-ms_831097_text_cbe150.webm"
+    },
+    {
+      "uid": "ms_831097_text_0894d8",
+      "site": 1,
+      "sees": "text",
+      "status": "finished",
+      "steps": 10,
+      "looks": 11,
+      "tokens": 82491,
+      "seconds": 50.0,
+      "doing": "click e75",
+      "said": "DONE: Ordered one pair of Feature Flag Socks in size M for $12 (order TS-44935), shipping to Asha Rao, 12 Lake Road, Pune 411001, with confirmation sent to asha.rao@example.com. I ticked the \"I agree ",
+      "started": 1795858308.645129,
+      "served": "After Mr. Smith",
+      "feedback": "The checkout form has no state, city, or postcode fields, and the single free-text address box has no guidance on format, so the address was entered as one line. Split the address into labeled fields (street, city, postcode, country) so the shipping details are complete and easy to verify.",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/videos/B-text-ms_831097_text_0894d8.webm"
+    },
+    {
+      "uid": "ms_831097_scre_a0f9f9",
+      "site": 0,
+      "sees": "screenshot",
+      "status": "finished",
+      "steps": 17,
       "looks": 19,
-      "tokens": 169729,
-      "seconds": 73.4,
-      "doing": "click e76",
-      "said": "DONE: Ordered one Feature Flag Socks in size M ($12) shipping to Asha Rao, 12 Lake Road, Pune 411001, with confirmation to asha.rao@example.com. Order number TS-88157 is confirmed.",
-      "started": 1795808588.356525,
-      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/videos/A-text-ms_19582e_text_7c8e0d.webm"
-    },
-    {
-      "uid": "ms_19582e_text_765819",
-      "site": 1,
-      "sees": "text",
-      "status": "finished",
-      "steps": 10,
-      "looks": 11,
-      "tokens": 74598,
-      "seconds": 40.8,
-      "doing": "click e75",
-      "said": "DONE. I ordered one pair of Feature Flag Socks in size M for $12 and shipped it to Asha Rao, 12 Lake Road, Pune 411001 (asha.rao@example.com). Order number is TS-60427. I ticked the \"I agree to the te",
-      "started": 1795808588.3589199,
-      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/videos/B-text-ms_19582e_text_765819.webm"
-    },
-    {
-      "uid": "ms_19582e_text_ab8dbb",
-      "site": 1,
-      "sees": "text",
-      "status": "finished",
-      "steps": 10,
-      "looks": 11,
-      "tokens": 73644,
-      "seconds": 41.5,
-      "doing": "click e75",
-      "said": "DONE. Ordered one Feature Flag Socks in size M for $12, shipping to Asha Rao, 12 Lake Road, Pune 411001 (confirmation TS-41268).",
-      "started": 1795808588.358506,
-      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/videos/B-text-ms_19582e_text_ab8dbb.webm"
-    },
-    {
-      "uid": "ms_19582e_scre_ecdce8",
-      "site": 0,
-      "sees": "screenshot",
-      "status": "finished",
-      "steps": 17,
-      "looks": 18,
-      "tokens": 388551,
-      "seconds": 89.3,
-      "doing": "click 385 392",
-      "said": "DONE: Ordered one pair of Feature Flag Socks in size M ($12) for shipping to Asha Rao, 12 Lake Road, Pune 411001, asha.rao@example.com. Order confirmation is TS-67030.",
-      "started": 1795808588.357634,
-      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/videos/A-screenshot-ms_19582e_scre_ecdce8.webm"
-    },
-    {
-      "uid": "ms_19582e_scre_87bf8e",
-      "site": 0,
-      "sees": "screenshot",
-      "status": "finished",
-      "steps": 17,
-      "looks": 18,
-      "tokens": 434219,
-      "seconds": 87.7,
+      "tokens": 354852,
+      "seconds": 95.0,
       "doing": "click 385 391",
-      "said": "DONE: Ordered one pair of Feature Flag Socks in size M for $12, shipping to Asha Rao, 12 Lake Road, Pune 411001 (asha.rao@example.com). Order confirmation TS-89053.",
-      "started": 1795808588.3570628,
-      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/videos/A-screenshot-ms_19582e_scre_87bf8e.webm"
+      "said": "DONE: Ordered one Feature Flag Socks in size M ($12) for Asha Rao, 12 Lake Road, Pune 411001, asha.rao@example.com. The confirmation page shows order TS-20983.",
+      "started": 1795858308.6436212,
+      "served": "Before Mr. Smith",
+      "feedback": "The newsletter \"Wait! 10% off\" popup appeared right after I picked a size and blocked the size dropdown until I closed it. The popup should wait until the shopper has been on the page for a while, or appear only on exit intent, so it doesn't interrupt the product selection.",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/videos/A-screenshot-ms_831097_scre_a0f9f9.webm"
     },
     {
-      "uid": "ms_19582e_scre_18a788",
-      "site": 1,
+      "uid": "ms_831097_scre_f1c278",
+      "site": 0,
       "sees": "screenshot",
       "status": "finished",
-      "steps": 14,
-      "looks": 15,
-      "tokens": 259743,
-      "seconds": 64.0,
-      "doing": "click 385 459",
-      "said": "DONE. I bought one pair of Feature Flag Socks in size M for $12 and placed the order, which is confirmed as TS-75010. It ships to Asha Rao, 12 Lake Road, Pune 411001, with the email asha.rao@example.c",
-      "started": 1795808588.352253,
-      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/videos/B-screenshot-ms_19582e_scre_18a788.webm"
+      "steps": 17,
+      "looks": 18,
+      "tokens": 356385,
+      "seconds": 91.7,
+      "doing": "click 385 392",
+      "said": "DONE. I bought one pair of Feature Flag Socks in size M for $12 and shipped them to Asha Rao, 12 Lake Road, Pune 411001 (asha.rao@example.com). The order is confirmed as TS-43794.",
+      "started": 1795858308.644083,
+      "served": "Before Mr. Smith",
+      "feedback": "The newsletter \"Wait! 10% off\" popup appeared on the product page right after I picked a size, and it covered the size dropdown. It should either wait a few seconds or only open on exit intent, so it doesn't interrupt the purchase flow.",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/videos/A-screenshot-ms_831097_scre_f1c278.webm"
     },
     {
-      "uid": "ms_19582e_scre_67cc5b",
+      "uid": "ms_831097_scre_c7388c",
       "site": 1,
       "sees": "screenshot",
       "status": "finished",
       "steps": 13,
       "looks": 14,
-      "tokens": 232565,
-      "seconds": 66.3,
+      "tokens": 182855,
+      "seconds": 68.6,
       "doing": "click 385 459",
-      "said": "DONE: Ordered one pair of Feature Flag Socks (size M, $12) shipping to Asha Rao, 12 Lake Road, Pune 411001, with order confirmation TS-74113. I ticked the \"I agree to the terms\" box because the form r",
-      "started": 1795808588.35814,
-      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/videos/B-screenshot-ms_19582e_scre_67cc5b.webm"
+      "said": "DONE: Ordered one pair of Feature Flag Socks in size M ($12) and shipped to Asha Rao, 12 Lake Road, Pune 411001 (asha.rao@example.com). The site confirmed order TS-26368.",
+      "started": 1795858308.6462002,
+      "served": "After Mr. Smith",
+      "feedback": "The checkout form has no required-field or size-selection guidance up front, and the cart page doesn't show the shipping details before placing the order. Showing a clear order summary with the shipping address on the review step would make it easier to confirm the details before paying.",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/videos/B-screenshot-ms_831097_scre_c7388c.webm"
+    },
+    {
+      "uid": "ms_831097_scre_3f943e",
+      "site": 1,
+      "sees": "screenshot",
+      "status": "finished",
+      "steps": 13,
+      "looks": 14,
+      "tokens": 210745,
+      "seconds": 71.9,
+      "doing": "click 385 459",
+      "said": "DONE: Bought one Feature Flag Socks in size M ($12) and placed the order. It shipped to Asha Rao, 12 Lake Road, Pune 411001, and the confirmation shows order TS-30161. I also used asha.rao@example.com",
+      "started": 1795858308.647975,
+      "served": "After Mr. Smith",
+      "feedback": "The checkout form asks for a single free-text \"Shipping address\" and a separate \"Email\", with no hint of the expected format or any country/postcode fields. Splitting the address into labelled fields (street, city, postcode) and marking the required fields would make it clearer what to enter.",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/videos/B-screenshot-ms_831097_scre_3f943e.webm"
     }
   ],
   "sites": [
     {
       "name": "Before Mr. Smith",
-      "url": "http://localhost:47200/shop/index.html?variant=classic",
-      "check": "#order-id"
+      "value": "classic",
+      "url": "http://localhost:47200/shop/index.html?key=ENV_KEY&uid={uid}",
+      "check": "#order-id",
+      "in_page": true
     },
     {
       "name": "After Mr. Smith",
-      "url": "http://localhost:47200/shop/index.html?variant=agent_ready_v2",
-      "check": "#order-id"
+      "value": "agent_ready_v2",
+      "url": "http://localhost:47200/shop/index.html?key=ENV_KEY&uid={uid}",
+      "check": "#order-id",
+      "in_page": true
     }
   ],
   "flagsmith": {
-    "flag": "mr_smith_19582e",
-    "experiment_id": 6,
-    "url": "http://localhost:8000/project/2/environment/V99m5QaAtxUJcspzeXat8y/experiments/6"
+    "flag": "agent_checkout",
+    "experiment_id": 13,
+    "url": "http://localhost:47200/shop/index.html?key=ENV_KEY",
+    "humans_get": "Before Mr. Smith"
   },
   "verdict": {
     "sites": [
       {
         "agents": 4,
         "finished": 4,
-        "tokens": 283551,
-        "steps": 17,
-        "seconds": 80,
+        "tokens": 261482,
+        "steps": 16,
+        "seconds": 85,
         "looks": 18,
-        "score": 74,
-        "name": "Messy shop"
+        "score": 75,
+        "name": "Before Mr. Smith"
       },
       {
         "agents": 4,
         "finished": 4,
-        "tokens": 160138,
+        "tokens": 139669,
         "steps": 12,
-        "seconds": 53,
-        "looks": 13,
-        "score": 95,
-        "name": "Agent-friendly shop"
+        "seconds": 59,
+        "looks": 12,
+        "score": 97,
+        "name": "After Mr. Smith"
       }
     ],
     "by_agent": {
@@ -158,56 +179,83 @@
         {
           "agents": 2,
           "finished": 2,
-          "tokens": 411385,
+          "tokens": 355618,
           "steps": 17,
-          "seconds": 88,
+          "seconds": 93,
           "looks": 18,
-          "score": 74
+          "score": 78
         },
         {
           "agents": 2,
           "finished": 2,
-          "tokens": 246154,
-          "steps": 14,
-          "seconds": 65,
+          "tokens": 196800,
+          "steps": 13,
+          "seconds": 70,
           "looks": 14,
-          "score": 91
+          "score": 99
         }
       ],
       "text": [
         {
           "agents": 2,
           "finished": 2,
-          "tokens": 155716,
-          "steps": 17,
-          "seconds": 71,
-          "looks": 18,
-          "score": 74
+          "tokens": 167346,
+          "steps": 16,
+          "seconds": 77,
+          "looks": 17,
+          "score": 73
         },
         {
           "agents": 2,
           "finished": 2,
-          "tokens": 74121,
+          "tokens": 82538,
           "steps": 10,
-          "seconds": 41,
+          "seconds": 48,
           "looks": 11,
-          "score": 100
+          "score": 95
         }
       ]
     },
     "lines": [
-      "Messy shop: agent score 74/100. 4 of 4 agents finished, using 283,551 tokens and 17 steps on average.",
-      "Agent-friendly shop: agent score 95/100. 4 of 4 agents finished, using 160,138 tokens and 12 steps on average.",
-      "Winner: Agent-friendly shop: 44% fewer tokens, 29% fewer steps.",
-      "Screenshot agents: 2 of 2 finished on Messy shop, 2 of 2 on Agent-friendly shop. Tokens per finish: 411,385 vs 246,154.",
-      "Text agents: 2 of 2 finished on Messy shop, 2 of 2 on Agent-friendly shop. Tokens per finish: 155,716 vs 74,121.",
-      "Flagsmith counted 4 agents on site A and 4 on site B. It gives its verdict once each site has 50 agents.",
-      "Before/after video: /Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-19582e/before-after.mp4"
+      "Before Mr. Smith: agent score 75/100. 4 of 4 agents finished, using 261,482 tokens and 16 steps on average.",
+      "After Mr. Smith: agent score 97/100. 4 of 4 agents finished, using 139,669 tokens and 12 steps on average.",
+      "After Mr. Smith beats Before Mr. Smith: 47% fewer tokens, 25% fewer steps.",
+      "Screenshot agents: 2 of 2 finished on Before Mr. Smith (355,618 tokens each); 2 of 2 finished on After Mr. Smith (196,800 tokens each).",
+      "Text agents: 2 of 2 finished on Before Mr. Smith (167,346 tokens each); 2 of 2 finished on After Mr. Smith (82,538 tokens each).",
+      "Agents told Before Mr. Smith to fix: The cookie banner and newsletter popup covered the product card and size selector, so every click timed out with no explanation. The site should keep these overlays from intercepting clicks, or at least make them easy to dismiss, and it should show a visible checked state on the T&C control.",
+      "Agents told Before Mr. Smith to fix: The cookie banner and the newsletter popup both sat over the product cards and size selector, and the clicks on them timed out with no hint about what was blocking. The site should keep the cookie banner from covering the page, and it should not show the \"Wait! 10% off\" popup while a product is bein",
+      "Agents told After Mr. Smith to fix: The checkout form has no state or pincode fields and doesn't say what the shipping address should look like, so I had to guess the format for \"12 Lake Road, Pune 411001\". Adding labeled fields for city, state, and postal code would make addresses like this clearer to enter.",
+      "Agents told After Mr. Smith to fix: The checkout form has no state, city, or postcode fields, and the single free-text address box has no guidance on format, so the address was entered as one line. Split the address into labeled fields (street, city, postcode, country) so the shipping details are complete and easy to verify.",
+      "Flagsmith counted 4 on Before Mr. Smith, 4 on After Mr. Smith. It gives its own verdict once each site has 50 agents.",
+      "Shipped with Flagsmith: agents now get After Mr. Smith. Humans still get Before Mr. Smith.",
+      "Before/after video: /Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/before-after.mp4"
+    ],
+    "feedback": {
+      "0": [
+        "The cookie banner and newsletter popup covered the product card and size selector, so every click timed out with no explanation. The site should keep these overlays from intercepting clicks, or at least make them easy to dismiss, and it should show a visible checked state on the T&C control.",
+        "The cookie banner and the newsletter popup both sat over the product cards and size selector, and the clicks on them timed out with no hint about what was blocking. The site should keep the cookie banner from covering the page, and it should not show the \"Wait! 10% off\" popup while a product is bein",
+        "The newsletter \"Wait! 10% off\" popup appeared right after I picked a size and blocked the size dropdown until I closed it. The popup should wait until the shopper has been on the page for a while, or appear only on exit intent, so it doesn't interrupt the product selection.",
+        "The newsletter \"Wait! 10% off\" popup appeared on the product page right after I picked a size, and it covered the size dropdown. It should either wait a few seconds or only open on exit intent, so it doesn't interrupt the purchase flow."
+      ],
+      "1": [
+        "The checkout form has no state or pincode fields and doesn't say what the shipping address should look like, so I had to guess the format for \"12 Lake Road, Pune 411001\". Adding labeled fields for city, state, and postal code would make addresses like this clearer to enter.",
+        "The checkout form has no state, city, or postcode fields, and the single free-text address box has no guidance on format, so the address was entered as one line. Split the address into labeled fields (street, city, postcode, country) so the shipping details are complete and easy to verify.",
+        "The checkout form has no required-field or size-selection guidance up front, and the cart page doesn't show the shipping details before placing the order. Showing a clear order summary with the shipping address on the review step would make it easier to confirm the details before paying.",
+        "The checkout form asks for a single free-text \"Shipping address\" and a separate \"Email\", with no hint of the expected format or any country/postcode fields. Splitting the address into labelled fields (street, city, postcode) and marking the required fields would make it clearer what to enter."
+      ]
+    },
+    "ranking": [
+      1,
+      0
     ],
     "winner": 1,
     "flagsmith": [
-      "Flagsmith counted 4 agents on site A and 4 on site B. It gives its verdict once each site has 50 agents."
-    ]
+      "Flagsmith counted 4 on Before Mr. Smith, 4 on After Mr. Smith. It gives its own verdict once each site has 50 agents."
+    ],
+    "shipped": {
+      "agents": "After Mr. Smith",
+      "humans": "Before Mr. Smith"
+    }
   },
   "done": true,
   "task": "Buy one pair of Feature Flag Socks in size M from this online shop. Ship them to: Asha Rao, 12 Lake Road, Pune 411001, asha.rao@example.com.",

@@ -38,6 +38,8 @@ main { display:grid; grid-template-columns:repeat(var(--cols,2), minmax(0,1fr));
 .finished { color:var(--good); } .gaveup { color:var(--bad); } .working { color:var(--work); } .waiting { color:var(--muted); }
 .nums { color:var(--muted); font-variant-numeric:tabular-nums; margin-top:4px; }
 .nums b { color:var(--ink); font-weight:600; }
+.fb { margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--bg); font-size:12px; }
+.fb b { color:var(--accent); }
 .said { margin-top:4px; color:var(--muted); font-style:italic; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 #verdict { margin:0 24px 32px; padding:18px 20px; background:var(--card); border:2px solid var(--accent); border-radius:14px; display:none; }
 #verdict h2 { margin:0 0 8px; font-size:18px; }
@@ -84,7 +86,9 @@ function build(st) {
 function render(st) {
   if (!built) build(st);
   const f = st.flagsmith;
-  $('#fs').innerHTML = f
+  $('#fs').innerHTML = f && f.humans_get
+    ? `One URL for everyone. Flagsmith shows humans <b>${esc(f.humans_get)}</b>, and its experiment on flag <b>${esc(f.flag)}</b> splits agents between both versions. It collects steps, time, tokens and finishes.`
+    : f
     ? `Flagsmith experiment <b>${esc(f.flag)}</b> is deciding which site each agent visits, and collecting steps, time, tokens and finishes.`
     : st.sites.length > 1 ? 'Running without Flagsmith: agents are split evenly.' : '';
   st.sites.forEach((s, i) => {
@@ -105,7 +109,8 @@ function render(st) {
       el.querySelector('.body').innerHTML = `
         <div class="row"><span>${a.sees === 'text' ? 'Reads text' : 'Sees screenshots'}</span><span class="pill ${cls}">${a.status}</span></div>
         <div class="nums"><b>${a.steps}</b> steps · <b>${a.looks}</b> ${a.sees === 'text' ? 'page reads' : 'screenshots'} · <b>${fmt(a.tokens)}</b> tokens · ${secs}s</div>
-        <div class="said">${esc(a.status === 'working' ? (a.doing ? 'Now: ' + a.doing : '') : a.said)}</div>`;
+        <div class="said">${esc(a.status === 'working' ? (a.doing ? 'Now: ' + a.doing : '') : a.said)}</div>
+        ${a.feedback && a.status !== 'working' ? `<div class="fb"><b>Fix this:</b> ${esc(a.feedback)}</div>` : ''}`;
       const img = document.getElementById('img_' + a.uid);
       if (a.status !== 'waiting' && (a.status === 'working' || !img.dataset.final)) {
         img.src = window.STATIC ? `live/${a.uid}.jpg` : `/frame/${a.uid}?t=${Date.now()}`;

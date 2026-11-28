@@ -20,10 +20,10 @@ CREDS = ROOT / "setup" / "credentials.local.json"
 CONFIG = ROOT / "runner" / "config.local.json"
 
 METRICS = [
+    {"name": "Agent LLM tokens", "aggregation": "mean", "direction": "down", "event": "agent_tokens", "expected": "decrease", "key": "tokens"},
     {"name": "Agent steps to purchase", "aggregation": "mean", "direction": "down", "event": "agent_steps", "expected": "decrease", "key": "steps"},
     {"name": "Task completed", "aggregation": "occurrence", "direction": "up", "event": "task_completed", "expected": "increase", "key": "finished"},
     {"name": "Time to purchase (ms)", "aggregation": "mean", "direction": "down", "event": "time_to_purchase_ms", "expected": "decrease", "key": "time"},
-    {"name": "Agent LLM tokens", "aggregation": "mean", "direction": "down", "event": "agent_tokens", "expected": "decrease", "key": "tokens"},
 ]
 
 
@@ -123,6 +123,68 @@ class Flagsmith:
         self.call("POST", f"environments/{self.env_key}/experiments/{exp['id']}/start/")
         self.feature, self.experiment = name, exp["id"]
         return {"flag": name, "experiment_id": exp["id"]}
+
+    # ---------- one URL for everyone: the site asks Flagsmith which version to show ----------
+    CHECKOUT = "agent_checkout"  # read by shop/app.js
+
+    def _env_id(self) -> int:
+        return next(e["id"] for e in _list(self.call("GET", f"environments/?project={self.project}")) if e["api_key"] == self.env_key)
+
+    def _feature(self, name: str):
+        return next((f for f in _list(self.call("GET", f"projects/{self.project}/features/?search={name}")) if f["name"] == name), None)
+
+    def start_flag_experiment(self, tag: str, values: list[str], task: str) -> dict:
+        """Experiment on the shop's own flag. Humans keep the first value; agents are split."""
+        f = self._feature(self.CHECKOUT) or self.call("POST", f"projects/{self.project}/features/", {
+            "name": self.CHECKOUT, "type": "MULTIVARIATE", "initial_value": values[0], "default_enabled": True,
+            "description": "Which checkout the shop shows. Humans get the default; agents get what Mr. Smith tests or ships.",
+            "multivariate_options": [{"type": "unicode", "string_value": v, "default_percentage_allocation": 0} for v in values[1:]]})
+        # Start clean: finish an old run (keeping the default) and remove an old agents-only override.
+        for x in _list(self.call("GET", f"environments/{self.env_key}/experiments/")):
+            if (x.get("feature", {}).get("id") if isinstance(x.get("feature"), dict) else x.get("feature")) == f["id"] and x["status"] == "running":
+                self.call("POST", f"environments/{self.env_key}/experiments/{x['id']}/complete/", {"rollout_decision": "control"})
+        self._clear_agent_override(f["id"])
+        self.urls, self.feature = values, self.CHECKOUT
+        opts = _list(self.call("GET", f"projects/{self.project}/features/{f['id']}/mv-options/"))
+        mv = []
+        for opt in opts:
+            key = KEYS[values.index(opt["string_value"])]
+            if opt.get("key") != key:  # nested create drops `key`; PUT the full object (Flagsmith bug we found)
+                body = {k: v for k, v in opt.items() if k not in ("id", "uuid")}
+                opt = self.call("PUT", f"projects/{self.project}/features/{f['id']}/mv-options/{opt['id']}/", {**body, "feature": f["id"], "key": key})
+            mv.append({"multivariate_feature_option": opt["id"], "percentage_allocation": 100 // len(values)})
+        exp = self.call("POST", f"environments/{self.env_key}/experiments/", {
+            "feature": f["id"], "name": f"Mr. Smith {tag}",
+            "hypothesis": f"Agents finish more often, with fewer tokens and steps, on the agent-ready checkout. Task: {task}"[:1000],
+            "metrics": [{"metric": self.metric_ids[m["key"]], "expected_direction": m["expected"]} for m in METRICS],
+            "experiment_rollout": {"enabled": True, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": values[0]},
+                                   "multivariate_feature_state_values": mv, "audience": {"match": "any", "segment_ids": [self.segment]}}})
+        self.call("POST", f"environments/{self.env_key}/experiments/{exp['id']}/start/")
+        self.experiment, self.feature_id = exp["id"], f["id"]
+        return {"flag": self.CHECKOUT, "experiment_id": exp["id"]}
+
+    def _clear_agent_override(self, feature_id: int):
+        env_id = self._env_id()
+        for s in _list(self.call("GET", f"features/feature-segments/?environment={env_id}&feature={feature_id}")):
+            if s.get("segment") == self.segment:
+                self.call("DELETE", f"features/feature-segments/{s['id']}/")
+
+    def value_for(self, actor: str) -> str:
+        """What Flagsmith serves a new visitor of this kind (human or agent), right now."""
+        r = self.http.post(self.api + "identities/", headers={"X-Environment-Key": self.env_key},
+                           json={"identifier": f"probe_{actor}_{secrets.token_hex(3)}", "traits": [{"trait_key": "actor", "trait_value": actor}]})
+        return next(x["feature_state_value"] for x in r.json()["flags"] if x["feature"]["name"] == self.feature)
+
+    def ship_to_agents(self, value: str) -> dict:
+        """End the experiment keeping the default for humans, then serve `value` to the ai_agents segment only."""
+        self.call("POST", f"environments/{self.env_key}/experiments/{self.experiment}/complete/", {"rollout_decision": "control"})
+        f = self._feature(self.feature)
+        self._clear_agent_override(f["id"])
+        env_id = self._env_id()
+        fsg = self.call("POST", "features/feature-segments/", {"feature": f["id"], "segment": self.segment, "environment": env_id})
+        self.call("POST", "features/featurestates/", {"feature": f["id"], "environment": env_id, "feature_segment": fsg["id"], "enabled": True,
+                                                       "feature_state_value": {"type": "unicode", "string_value": value}})
+        return {"agents": self.value_for("agent"), "humans": self.value_for("human")}
 
     # ---------- what an app would do ----------
     def site_for(self, uid: str) -> int:

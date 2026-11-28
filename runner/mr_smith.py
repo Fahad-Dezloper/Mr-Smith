@@ -53,8 +53,12 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
 LETTERS = "ABCD"
 SNAPS = HERE / "snaps"      # long text snapshots, readable by text agents
 LONG_PAGE = 20_000          # characters; longer snapshots go to a file
-SYSTEMS = {**rcc.SYSTEMS, "aria": rcc.SYSTEMS["aria"].replace(
-    "Use no other command or tool.", "If a page is long, the command saves it to a file: read that file with the Read tool.\nUse no other command or tool.")}
+FEEDBACK_ASK = ("When you are finished, reply with two lines:\nDONE or FAILED, and a short reason.\n"
+                "FEEDBACK: the one thing on this website that slowed you down most, and how the site should fix it.")
+SYSTEMS = {k: v.replace("When you are finished, reply with one line:\nDONE or FAILED, and a short reason.", FEEDBACK_ASK)
+           for k, v in rcc.SYSTEMS.items()}
+SYSTEMS["aria"] = SYSTEMS["aria"].replace(
+    "Use no other command or tool.", "If a page is long, the command saves it to a file: read that file with the Read tool.\nUse no other command or tool.")
 DEFAULT_TASK = "Find the main product on this site and add it to the cart, or get as close to that as you can."
 
 state: dict = {"agents": [], "sites": [], "flagsmith": None, "verdict": None, "done": False}
@@ -154,11 +158,14 @@ async def run_agent(a: dict, args, browser, fs: Flagsmith | None, outdir: Path) 
     ctx = await browser.new_context(viewport=rcc.VIEWPORT, user_agent=UA, locale="en-US", record_video_dir=str(outdir / "raw"), record_video_size=rcc.VIEWPORT)
     page = await ctx.new_page()
     a.update(status="working", started=time.time())
-    if fs:
+    if fs and not site.get("in_page"):  # in-page sites record their own exposure with the Flagsmith SDK
         await asyncio.to_thread(fs.exposure, a["uid"], a["site"])
     try:
-        await page.goto(site["url"], timeout=30000, wait_until="domcontentloaded")
+        await page.goto(site["url"].replace("{uid}", a["uid"]), timeout=30000, wait_until="domcontentloaded")
         await page.wait_for_timeout(1500)
+        if site.get("in_page"):  # what Flagsmith actually served this agent
+            served = await page.evaluate("() => document.documentElement.dataset.variant || ''")
+            a["served"] = next((x["name"] for x in state["sites"] if x.get("value") == served), served)
     except PWError as e:
         a.update(status="gave up", said=f"Could not open the site: {str(e).splitlines()[0][:120]}")
     s = {"uid": a["uid"], "page": page, "harness": harness, "actions": 0, "n": 0, "agent": a,
@@ -200,6 +207,10 @@ async def run_agent(a: dict, args, browser, fs: Flagsmith | None, outdir: Path) 
         u = result.get("usage") or {}
         a["tokens"] = sum(int(u.get(k) or 0) for k in USAGE_KEYS) or a["tokens"]
         said = str(result.get("result") or a["said"]).strip()
+        if "FEEDBACK:" in said:
+            said, fb = said.split("FEEDBACK:", 1)
+            a["feedback"] = fb.strip().split("\n")[0][:600]
+            said = said.strip()
         a["said"] = said[:200]
         if site.get("check"):
             finished = await page.locator(site["check"]).count() > 0
@@ -220,7 +231,9 @@ async def run_agent(a: dict, args, browser, fs: Flagsmith | None, outdir: Path) 
         dst.parent.mkdir(exist_ok=True)
         shutil.move(str(src), dst)
         a["video"] = str(dst)
-    if fs:
+    if fs and site.get("in_page"):  # the page already sent steps, time and finishes; we add the tokens
+        await asyncio.to_thread(fs.send, [{"event": "agent_tokens", "identifier": a["uid"], "value": a["tokens"]}])
+    elif fs:
         await asyncio.to_thread(fs.report, a["uid"], a["status"] == "finished", a["steps"], int(a["seconds"] * 1000), a["tokens"])
     if not TTY:
         print(f"[{LETTERS[a['site']]}] {a['sees']:10} agent {a['uid']}: {a['status']}, {a['steps']} steps, "
@@ -270,6 +283,10 @@ def verdict() -> dict:
     for i, s in enumerate(out["sites"]):
         L.append(f"{s['name']}: agent score {s['score']}/100. {s['finished']} of {s['agents']} agents finished"
                  + (f", using {s['tokens']:,} tokens and {s['steps']} steps on average." if s["tokens"] else "."))
+    out["feedback"] = {}
+    for i, s in enumerate(sites):
+        fbs = list(dict.fromkeys(x["feedback"] for x in state["agents"] if x["site"] == i and x.get("feedback")))
+        out["feedback"][i] = fbs
     if len(sites) >= 2:
         S = out["sites"]
         order = sorted(range(len(S)), key=lambda i: (-S[i]["score"], S[i]["tokens"] or 9e9))
@@ -292,6 +309,9 @@ def verdict() -> dict:
             L.append(f"{who}: " + "; ".join(
                 f"{p['finished']} of {p['agents']} finished on {S[i]['name']}" + (f" ({p['tokens']:,} tokens each)" if p["tokens"] else "")
                 for i, p in enumerate(per)) + ".")
+    for i, fbs in out["feedback"].items():
+        for fb in fbs[:2]:
+            L.append(f"Agents told {sites[i]['name']} to fix: {fb}")
     return out
 
 
@@ -390,6 +410,7 @@ async def main() -> None:
     p.add_argument("--max-budget", type=float, default=1.0)
     p.add_argument("--timeout", type=int, default=600)
     p.add_argument("--no-flagsmith", action="store_true", help="skip Flagsmith and split agents evenly")
+    p.add_argument("--ship", action="store_true", help="at the end, ship the winner to agents only, with Flagsmith")
     p.add_argument("--no-open", action="store_true", help="do not open the live page")
     p.add_argument("--port", type=int, default=47121, help="port for the agents' browser commands")
     p.add_argument("--live-port", type=int, default=47300)
@@ -402,8 +423,9 @@ async def main() -> None:
     if demo:
         serve_repo(args.site_port)
         shop = f"http://localhost:{args.site_port}/shop/index.html"
-        state["sites"] = [{"name": "Before Mr. Smith", "url": f"{shop}?variant=classic", "check": "#order-id"},
-                          {"name": "After Mr. Smith", "url": f"{shop}?variant=agent_ready_v2", "check": "#order-id"}]
+        # One URL for everyone. With Flagsmith, the shop itself asks Flagsmith which version to show.
+        state["sites"] = [{"name": "Before Mr. Smith", "value": "classic", "url": f"{shop}?variant=classic", "check": "#order-id"},
+                          {"name": "After Mr. Smith", "value": "agent_ready_v2", "url": f"{shop}?variant=agent_ready_v2", "check": "#order-id"}]
         state["task"] = args.task or rcc.TASK
     else:
         if len(args.urls) > 4:
@@ -431,13 +453,27 @@ async def main() -> None:
                              "or add --no-flagsmith.")
         with console.status("Setting up the Flagsmith experiment..."):
             fs.setup_base()
-            state["flagsmith"] = fs.start_experiment(tag, [s["url"] for s in state["sites"]], state["task"])
+            if demo:
+                url = f"{shop}?key={fs.env_key}&uid={{uid}}"
+                for s in state["sites"]:
+                    s.update(url=url, in_page=True)
+                state["flagsmith"] = fs.start_flag_experiment(tag, [s["value"] for s in state["sites"]], state["task"])
+                state["flagsmith"]["url"] = url.split("&uid=")[0]
+                human = fs.value_for("human")
+                state["flagsmith"]["humans_get"] = next((s["name"] for s in state["sites"] if s["value"] == human), human)
+            else:
+                state["flagsmith"] = fs.start_experiment(tag, [s["url"] for s in state["sites"]], state["task"])
             for s in sees:
                 arms = fs.assign(f"ms_{tag}_{s[:4]}", args.agents)
                 for i, uids in enumerate(arms):
                     state["agents"] += [{"uid": u, "site": i, "sees": s} for u in uids]
-        console.print(f"Flagsmith experiment [bold]{state['flagsmith']['flag']}[/] is running. "
-                      "Flagsmith picks which site each agent visits.")
+        if demo:
+            console.print(f"One URL for everyone: {state['flagsmith']['url']}\n"
+                          f"Flagsmith shows humans [bold]{state['flagsmith']['humans_get']}[/]. "
+                          f"Its experiment on flag [bold]{fs.CHECKOUT}[/] splits agents between both versions.")
+        else:
+            console.print(f"Flagsmith experiment [bold]{state['flagsmith']['flag']}[/] is running. "
+                          "Flagsmith picks which site each agent visits.")
     else:
         for s in sees:
             for i in range(len(state["sites"])):
@@ -479,6 +515,14 @@ async def main() -> None:
         with console.status("Asking Flagsmith for its verdict..."):
             v["flagsmith"] = flagsmith_summary(await asyncio.to_thread(fs.results), fs)
         v["lines"] += v["flagsmith"]
+        if args.ship and v.get("winner") is not None:
+            w = state["sites"][v["winner"]]
+            with console.status(f"Shipping {w['name']} to agents only..."):
+                now = await asyncio.to_thread(fs.ship_to_agents, w.get("value") or w["url"])
+            name = lambda val: next((s["name"] for s in state["sites"] if val in (s.get("value"), s["url"])), val)  # noqa: E731
+            v["shipped"] = {"agents": name(now["agents"]), "humans": name(now["humans"])}
+            v["lines"].append(f"Shipped with Flagsmith: agents now get {v['shipped']['agents']}. "
+                              f"Humans still get {v['shipped']['humans']}.")
     state["verdict"] = v
     with console.status("Making the before/after video..."):
         video = await asyncio.to_thread(make_video, outdir)

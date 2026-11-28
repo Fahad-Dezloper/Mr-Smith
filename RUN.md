@@ -6,11 +6,12 @@ You need Docker and [Claude Code](https://claude.com/claude-code), logged in. Py
 ```bash
 ./mr-smith
 ```
-It sets up Python, starts Flagsmith in Docker, and sends 8 Claude agents to two versions of our shop: before and after Mr. Smith. Flagsmith decides which version each agent visits.
+It sets up Python, starts Flagsmith in Docker, and sends 8 Claude agents to our shop. They all open the same URL. The shop asks Flagsmith which checkout to show: humans get the classic one, and Flagsmith's experiment splits agents between before and after Mr. Smith.
 
 A live page opens at http://localhost:47300. You watch every agent's screen, steps, screenshots and tokens as it works. At the end you get:
 - the verdict in plain words, in the terminal and on the page;
 - an agent score out of 100 for each site;
+- what the agents told each site to fix, in their own words;
 - a side-by-side before/after video.
 
 Everything is saved in `runner/results/mr-smith-<id>/`, including `report.html`.
@@ -31,6 +32,7 @@ Everything is saved in `runner/results/mr-smith-<id>/`, including `report.html`.
 | `--sees text`, `screenshot` or `both` | Agents that read the page as text, look at screenshots, or both (default) |
 | `--names "Old" "New"` | Names for the two sites |
 | `--model haiku` | Which Claude model the agents use |
+| `--ship` | At the end, ship the winner to agents only: a Flagsmith segment override for `ai_agents`. Humans keep the default |
 | `--no-flagsmith` | Split agents evenly without Flagsmith |
 
 **The agent score:** an agent that finishes gets 50 points, plus up to 50 more for using few tokens (under 75,000 for a text agent, 200,000 for a screenshot agent). An agent that gives up gets 0. The site's score is the average.

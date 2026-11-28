@@ -20,8 +20,8 @@ Hacking this idea for **Toggle Wars**.
 ## The idea in 15 seconds
 1. Spot when a visitor is an AI agent.
 2. Show agents two versions of your site. Humans always see your normal site.
-3. Count what each version costs the agents: tokens, steps, failures.
-4. Ship the winner. Flagsmith tells you which one it is.
+3. Count what each version costs the agents: tokens, steps, failures. Each agent also says what to fix.
+4. Ship the winner to agents only. Humans keep the site your designers made.
 
 ## Why this matters now
 | Agents are here | They quit quietly | Every step costs money |
@@ -29,11 +29,12 @@ Hacking this idea for **Toggle Wars**.
 | More than half of web traffic is already bots and AI agents. | A pop-up or a fiddly dropdown stops an agent cold. Your analytics just show a visitor who left. | Agents pay per token. A confusing page makes every purchase slower and pricier. |
 
 ## How Flagsmith is used
-1. **An agent visits.** The shop tells Flagsmith "this visitor is an agent".
-2. **Flagsmith sorts it.** It goes into the `ai_agents` segment. Humans never do.
-3. **Flagsmith picks a version.** Half the agents get version A, half get version B.
-4. **We report the results.** The shop sends Flagsmith the steps, time and whether the order went through. Our runner sends the tokens the agent used.
-5. **Flagsmith picks the winner.** We ship it to everyone with one click.
+Your site keeps one URL. Flagsmith decides who sees what.
+1. **A visitor arrives.** The shop tells Flagsmith whether it is a human or an agent.
+2. **Humans get your normal site.** Agents go into the `ai_agents` segment.
+3. **Flagsmith runs the experiment.** Half the agents get version A, half get version B.
+4. **Everything is measured in Flagsmith.** The shop sends steps, time and whether the order went through. Mr. Smith sends the tokens each agent used.
+5. **Ship to agents only.** Mr. Smith ends the experiment and adds a segment override: agents get the winner, humans keep the normal site.
 
 Flagsmith runs self-hosted in Docker.
 
@@ -67,10 +68,12 @@ Booking.com's search never loaded for screenshot agents. Airbnb's suggestion lis
 | Before Mr. Smith | After Mr. Smith |
 |---|---|
 | 4 of 4 agents bought the socks | 4 of 4 agents bought the socks |
-| 283,551 tokens per purchase | **160,138 tokens per purchase (44% fewer)** |
-| 17 steps | **12 steps (29% fewer)** |
-| 80 s per agent | **53 s per agent** |
-| Score **74** / 100 | Score **95** / 100 |
+| 261,482 tokens per purchase | **139,669 tokens per purchase (47% fewer)** |
+| 16 steps | **12 steps (25% fewer)** |
+| 85 s per agent | **59 s per agent** |
+| Score **75** / 100 | Score **97** / 100 |
+
+Every agent also tells you what to fix. On the old checkout: *"The newsletter 'Wait! 10% off' popup appeared right after I picked a size and blocked the size dropdown."*
 
 We also ran 200 agents on this shop in two Flagsmith experiments. Flagsmith was 99.99% sure the final version cuts tokens, by 45%, and we shipped it with Flagsmith. [Watch it move](docs/before-after.gif) · [Full details and raw data](EXPERIMENTS.md#experiment-2-our-shop-before-and-after-mr-smith)
 
@@ -79,9 +82,14 @@ You need Docker and [Claude Code](https://claude.com/claude-code), logged in. Pa
 ```bash
 git clone https://github.com/Fahad-Dezloper/Mr-Smith && cd Mr-Smith && ./mr-smith
 ```
-It starts Flagsmith and two versions of our shop, before and after Mr. Smith, then sends 8 Claude agents to them. Flagsmith decides which shop each agent visits.
+It starts Flagsmith and our shop, then sends 8 Claude agents to it. Every agent opens the same URL, and Flagsmith decides which checkout it gets.
 
-A live page opens. You watch every agent's screen, its steps, screenshots and tokens, as it shops. At the end you get the verdict in plain words, a score for each shop, and a before/after video.
+A live page opens. You watch every agent's screen, its steps, screenshots and tokens, as it shops. At the end you get:
+- the verdict in plain words, and a score for each version;
+- what the agents told each version to fix;
+- a before/after video.
+
+Add `--ship` to ship the winner to agents only, with Flagsmith.
 
 **Or give it to your agent.** Paste this into Claude Code:
 ```text

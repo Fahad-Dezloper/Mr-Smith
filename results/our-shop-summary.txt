@@ -1,5 +1,12 @@
-Before Mr. Smith: agent score 74/100. 4 of 4 agents finished, using 283,551 tokens and 17 steps on average.
-After Mr. Smith: agent score 95/100. 4 of 4 agents finished, using 160,138 tokens and 12 steps on average.
-After Mr. Smith beats Before Mr. Smith: 44% fewer tokens, 29% fewer steps.
-Screenshot agents: 2 of 2 finished on Before Mr. Smith (411,385 tokens each); 2 of 2 finished on After Mr. Smith (246,154 tokens each).
-Text agents: 2 of 2 finished on Before Mr. Smith (155,716 tokens each); 2 of 2 finished on After Mr. Smith (74,121 tokens each).
+Before Mr. Smith: agent score 75/100. 4 of 4 agents finished, using 261,482 tokens and 16 steps on average.
+After Mr. Smith: agent score 97/100. 4 of 4 agents finished, using 139,669 tokens and 12 steps on average.
+After Mr. Smith beats Before Mr. Smith: 47% fewer tokens, 25% fewer steps.
+Screenshot agents: 2 of 2 finished on Before Mr. Smith (355,618 tokens each); 2 of 2 finished on After Mr. Smith (196,800 tokens each).
+Text agents: 2 of 2 finished on Before Mr. Smith (167,346 tokens each); 2 of 2 finished on After Mr. Smith (82,538 tokens each).
+Agents told Before Mr. Smith to fix: The cookie banner and newsletter popup covered the product card and size selector, so every click timed out with no explanation. The site should keep these overlays from intercepting clicks, or at least make them easy to dismiss, and it should show a visible checked state on the T&C control.
+Agents told Before Mr. Smith to fix: The cookie banner and the newsletter popup both sat over the product cards and size selector, and the clicks on them timed out with no hint about what was blocking. The site should keep the cookie banner from covering the page, and it should not show the "Wait! 10% off" popup while a product is bein
+Agents told After Mr. Smith to fix: The checkout form has no state or pincode fields and doesn't say what the shipping address should look like, so I had to guess the format for "12 Lake Road, Pune 411001". Adding labeled fields for city, state, and postal code would make addresses like this clearer to enter.
+Agents told After Mr. Smith to fix: The checkout form has no state, city, or postcode fields, and the single free-text address box has no guidance on format, so the address was entered as one line. Split the address into labeled fields (street, city, postcode, country) so the shipping details are complete and easy to verify.
+Flagsmith counted 4 on Before Mr. Smith, 4 on After Mr. Smith. It gives its own verdict once each site has 50 agents.
+Shipped with Flagsmith: agents now get After Mr. Smith. Humans still get Before Mr. Smith.
+Before/after video: /Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-831097/before-after.mp4

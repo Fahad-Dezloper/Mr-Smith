@@ -7,6 +7,7 @@ import { detectActor } from './agent-detect.js';
 
 const FEATURE = 'agent_experience';
 const SIZE_FEATURE = 'size_picker'; // experiment 2: dropdown (control) vs buttons
+const CHECKOUT_FEATURE = 'agent_checkout'; // one flag for the whole checkout (the ./mr-smith demo)
 const params = new URLSearchParams(location.search);
 const saved = (() => { try { return JSON.parse(localStorage.getItem('agent-ab-config') || '{}'); } catch { return {}; } })();
 const API = params.get('api') || saved.apiBase || 'http://localhost:8000/api/v1/';
@@ -237,12 +238,20 @@ function cookieBanner() {
         environmentID: KEY, api: API, identity: uid, traits,
         enableEvents: true, eventProcessorConfig: { eventsApiUrl: API.replace(/v1\/$/, ''), flushInterval: 2000 },
       });
-      const flag = flagsmith.getExperimentFlag(FEATURE); // records the exposure for enrolled agents
-      // agent_ready either from experiment 1, or because experiment 1 was completed and shipped it.
-      if ((flag && flag.variant === 'agent_ready') || flagsmith.getValue(FEATURE) === 'agent_ready') variant = 'agent_ready';
-      if (variant === 'agent_ready') {
-        const sp = flagsmith.getExperimentFlag(SIZE_FEATURE); // experiment 2 exposure (agents only)
-        if ((sp && sp.variant === 'buttons') || flagsmith.getValue(SIZE_FEATURE) === 'buttons') variant = 'agent_ready_v2'; // or shipped
+      // agent_checkout: one flag for the whole checkout (Mr. Smith's one-command demo). Humans get the
+      // default; agents get what the experiment picks, or what Mr. Smith shipped to the ai_agents segment.
+      const ac = flagsmith.getExperimentFlag(CHECKOUT_FEATURE); // records the exposure for enrolled agents
+      const acv = ac ? flagsmith.getValue(CHECKOUT_FEATURE) : null;
+      if (acv === 'classic' || acv === 'agent_ready_v2') {
+        variant = acv;
+      } else {
+        // The original two experiments: agent_experience, then size_picker on top of it.
+        const flag = flagsmith.getExperimentFlag(FEATURE);
+        if ((flag && flag.variant === 'agent_ready') || flagsmith.getValue(FEATURE) === 'agent_ready') variant = 'agent_ready';
+        if (variant === 'agent_ready') {
+          const sp = flagsmith.getExperimentFlag(SIZE_FEATURE);
+          if ((sp && sp.variant === 'buttons') || flagsmith.getValue(SIZE_FEATURE) === 'buttons') variant = 'agent_ready_v2';
+        }
       }
     } catch (e) { console.warn('Flagsmith unavailable, using classic', e); }
   } else if (['agent_ready', 'agent_ready_v2'].includes(params.get('variant'))) {
