@@ -59,6 +59,8 @@ SYSTEMS = {k: v.replace("When you are finished, reply with one line:\nDONE or FA
            for k, v in rcc.SYSTEMS.items()}
 SYSTEMS["aria"] = SYSTEMS["aria"].replace(
     "Use no other command or tool.", "If a page is long, the command saves it to a file: read that file with the Read tool.\nUse no other command or tool.")
+PLAIN_SYSTEMS = {**rcc.SYSTEMS, "aria": rcc.SYSTEMS["aria"].replace(
+    "Use no other command or tool.", "If a page is long, the command saves it to a file: read that file with the Read tool.\nUse no other command or tool.")}
 DEFAULT_TASK = "Find the main product on this site and add it to the cart, or get as close to that as you can."
 
 state: dict = {"agents": [], "sites": [], "flagsmith": None, "verdict": None, "done": False}
@@ -144,7 +146,7 @@ def claude_cmd(harness: str, task: str, args) -> list[str]:
     allowed = [f"Bash({rcc.B}:*)", f"Read(/{rcc.SHOTS}/**)" if harness == "screenshot" else f"Read(/{SNAPS}/**)"]
     cmd = ["claude", "-p", f"Task: {task}\nStart with: {rcc.B} {first}",
            "--output-format", "stream-json", "--verbose",
-           "--system-prompt", SYSTEMS[harness],
+           "--system-prompt", (PLAIN_SYSTEMS if args.no_feedback_ask else SYSTEMS)[harness],
            "--tools", "Bash,Read",
            "--allowedTools", *allowed,
            "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
@@ -218,6 +220,12 @@ async def run_agent(a: dict, args, browser, fs: Flagsmith | None, outdir: Path) 
             last = said.splitlines()[-1] if said else ""
             finished = bool(re.match(r"\W*DONE\b", said) or re.match(r"\W*DONE\b", last)) and not re.search(r"\bFAILED\b", said)
         a["status"] = "finished" if finished else "gave up"
+        if args.ask_visitors:  # did the agent use the site's own feedback box?
+            a["site_box"] = await page.evaluate("""() => {
+                const g = (k) => sessionStorage.getItem(k);
+                return {help_shown: !!g('help_shown'), help_answer: g('agent-help_answer'),
+                        end_shown: !!g('end_shown'), end_answer: g('agent-end_answer')};
+            }""")
 
     a["seconds"] = round(time.time() - a["started"], 1)
     await frame(s)
@@ -411,6 +419,8 @@ async def main() -> None:
     p.add_argument("--timeout", type=int, default=600)
     p.add_argument("--no-flagsmith", action="store_true", help="skip Flagsmith and split agents evenly")
     p.add_argument("--ship", action="store_true", help="at the end, ship the winner to agents only, with Flagsmith")
+    p.add_argument("--no-feedback-ask", action="store_true", help="give agents only the task, without asking them for feedback")
+    p.add_argument("--ask-visitors", action="store_true", help="demo shop shows its own 'How was your experience?' box")
     p.add_argument("--no-open", action="store_true", help="do not open the live page")
     p.add_argument("--port", type=int, default=47121, help="port for the agents' browser commands")
     p.add_argument("--live-port", type=int, default=47300)
@@ -424,8 +434,8 @@ async def main() -> None:
         serve_repo(args.site_port)
         shop = f"http://localhost:{args.site_port}/shop/index.html"
         # One URL for everyone. With Flagsmith, the shop itself asks Flagsmith which version to show.
-        state["sites"] = [{"name": "Before Mr. Smith", "value": "classic", "url": f"{shop}?variant=classic", "check": "#order-id"},
-                          {"name": "After Mr. Smith", "value": "agent_ready_v2", "url": f"{shop}?variant=agent_ready_v2", "check": "#order-id"}]
+        state["sites"] = [{"name": "Before Mr. Smith", "value": "classic", "url": f"{shop}?variant=classic" + ("&ask=1" if args.ask_visitors else ""), "check": "#order-id"},
+                          {"name": "After Mr. Smith", "value": "agent_ready_v2", "url": f"{shop}?variant=agent_ready_v2" + ("&ask=1" if args.ask_visitors else ""), "check": "#order-id"}]
         state["task"] = args.task or rcc.TASK
     else:
         if len(args.urls) > 4:

@@ -33,6 +33,8 @@ Everything is saved in `runner/results/mr-smith-<id>/`, including `report.html`.
 | `--names "Old" "New"` | Names for the two sites |
 | `--model haiku` | Which Claude model the agents use |
 | `--ship` | At the end, ship the winner to agents only: a Flagsmith segment override for `ai_agents`. Humans keep the default |
+| `--no-feedback-ask` | Give agents only the task, with no request for feedback. Used to test whether agents answer a site on their own |
+| `--ask-visitors` | The demo shop shows its own feedback boxes for agents (`?ask=1`) |
 | `--no-flagsmith` | Split agents evenly without Flagsmith |
 
 **The agent score:** an agent that finishes gets 50 points, plus up to 50 more for using few tokens (under 75,000 for a text agent, 200,000 for a screenshot agent). An agent that gives up gets 0. The site's score is the average.

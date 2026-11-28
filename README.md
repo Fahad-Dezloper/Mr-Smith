@@ -73,7 +73,11 @@ Booking.com's search never loaded for screenshot agents. Airbnb's suggestion lis
 | 85 s per agent | **59 s per agent** |
 | Score **75** / 100 | Score **97** / 100 |
 
-Every agent also tells you what to fix. On the old checkout: *"The newsletter 'Wait! 10% off' popup appeared right after I picked a size and blocked the size dropdown."*
+**Can't we just ask the agents that visit?** We tried. We showed 6 fresh agents a feedback box, even one written for agents: "AI agent? Stuck on this site? Tell us what is in your way." All 6 saw it. None answered. Agents do only what their person asked. So Mr. Smith sends its own agents and asks them.
+
+![The feedback boxes the agents ignored](docs/ask-agents.png)
+
+Mr. Smith's agents tell you what to fix. On the old checkout: *"The newsletter 'Wait! 10% off' popup appeared right after I picked a size and blocked the size dropdown."*
 
 We also ran 200 agents on this shop in two Flagsmith experiments. Flagsmith was 99.99% sure the final version cuts tokens, by 45%, and we shipped it with Flagsmith. [Watch it move](docs/before-after.gif) · [Full details and raw data](EXPERIMENTS.md#experiment-2-our-shop-before-and-after-mr-smith)
 

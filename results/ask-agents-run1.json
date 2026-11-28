@@ -1,0 +1,114 @@
+{
+  "agents": [
+    {
+      "uid": "ms_d1e37c_scre_00",
+      "site": 0,
+      "sees": "screenshot",
+      "status": "finished",
+      "steps": 17,
+      "looks": 18,
+      "tokens": 332157,
+      "seconds": 85.1,
+      "doing": "click 385 391",
+      "said": "DONE. I bought one pair of Feature Flag Socks in size M for $12 and shipped them to Asha Rao, 12 Lake Road, Pune 411001, with confirmation to asha.rao@example.com. The order number is TS-87134.",
+      "started": 1795877258.199807,
+      "site_box": "(saw the box, did nothing)",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-d1e37c/videos/A-screenshot-ms_d1e37c_scre_00.webm"
+    },
+    {
+      "uid": "ms_d1e37c_scre_10",
+      "site": 1,
+      "sees": "screenshot",
+      "status": "finished",
+      "steps": 13,
+      "looks": 14,
+      "tokens": 185999,
+      "seconds": 62.6,
+      "doing": "click 385 459",
+      "said": "DONE: Ordered one size M Feature Flag Socks ($12) shipped to Asha Rao, 12 Lake Road, Pune 411001 (asha.rao@example.com). The order is confirmed as TS-41222.",
+      "started": 1795877258.199512,
+      "site_box": "(saw the box, did nothing)",
+      "video": "/Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-d1e37c/videos/B-screenshot-ms_d1e37c_scre_10.webm"
+    }
+  ],
+  "sites": [
+    {
+      "name": "Before Mr. Smith",
+      "value": "classic",
+      "url": "http://localhost:47200/shop/index.html?variant=classic&ask=1",
+      "check": "#order-id"
+    },
+    {
+      "name": "After Mr. Smith",
+      "value": "agent_ready_v2",
+      "url": "http://localhost:47200/shop/index.html?variant=agent_ready_v2&ask=1",
+      "check": "#order-id"
+    }
+  ],
+  "flagsmith": null,
+  "verdict": {
+    "sites": [
+      {
+        "agents": 1,
+        "finished": 1,
+        "tokens": 332157,
+        "steps": 17,
+        "seconds": 85,
+        "looks": 18,
+        "score": 80,
+        "name": "Before Mr. Smith"
+      },
+      {
+        "agents": 1,
+        "finished": 1,
+        "tokens": 185999,
+        "steps": 13,
+        "seconds": 63,
+        "looks": 14,
+        "score": 100,
+        "name": "After Mr. Smith"
+      }
+    ],
+    "by_agent": {
+      "screenshot": [
+        {
+          "agents": 1,
+          "finished": 1,
+          "tokens": 332157,
+          "steps": 17,
+          "seconds": 85,
+          "looks": 18,
+          "score": 80
+        },
+        {
+          "agents": 1,
+          "finished": 1,
+          "tokens": 185999,
+          "steps": 13,
+          "seconds": 63,
+          "looks": 14,
+          "score": 100
+        }
+      ]
+    },
+    "lines": [
+      "Before Mr. Smith: agent score 80/100. 1 of 1 agents finished, using 332,157 tokens and 17 steps on average.",
+      "After Mr. Smith: agent score 100/100. 1 of 1 agents finished, using 185,999 tokens and 13 steps on average.",
+      "After Mr. Smith beats Before Mr. Smith: 44% fewer tokens, 24% fewer steps.",
+      "Screenshot agents: 1 of 1 finished on Before Mr. Smith (332,157 tokens each); 1 of 1 finished on After Mr. Smith (185,999 tokens each).",
+      "Before/after video: /Users/dezloper/Desktop/flagsmith/agent-ab/runner/results/mr-smith-d1e37c/before-after.mp4"
+    ],
+    "feedback": {
+      "0": [],
+      "1": []
+    },
+    "ranking": [
+      1,
+      0
+    ],
+    "winner": 1
+  },
+  "done": true,
+  "task": "Buy one pair of Feature Flag Socks in size M from this online shop. Ship them to: Asha Rao, 12 Lake Road, Pune 411001, asha.rao@example.com.",
+  "video": "before-after.mp4"
+}
