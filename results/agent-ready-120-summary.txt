@@ -1,0 +1,11 @@
+Before Mr. Smith: agent score 69/100. 55 of 60 agents finished, using 282,930 tokens and 17 steps on average.
+After Mr. Smith: agent score 91/100. 60 of 60 agents finished, using 178,827 tokens and 12 steps on average.
+After Mr. Smith beats Before Mr. Smith: more agents finished (60 of 60 vs 55 of 60), 37% fewer tokens, 29% fewer steps.
+Screenshot agents: 30 of 30 finished on Before Mr. Smith (379,340 tokens each); 30 of 30 finished on After Mr. Smith (272,458 tokens each).
+Text agents: 25 of 30 finished on Before Mr. Smith (167,238 tokens each); 30 of 30 finished on After Mr. Smith (85,195 tokens each).
+Agents told Before Mr. Smith to fix: The cookie banner and the newsletter popup silently blocked clicks on the product cards, with no error saying what was covering them, and the size picker is a custom dropdown rather than a real select. The site should keep the product cards clickable above the banner, make the T&C checkbox visibly show its checked state, and show an error on Pay when terms aren't accepted.
+Agents told Before Mr. Smith to fix: The cookie banner seems to block clicks on the product cards with no visible feedback, so the failure looked like a broken product link. The site should keep the banner from overlapping the main content, or make it dismissible without accepting all cookies (for example, a "Reject all" or close button).
+Agents told After Mr. Smith to fix: The checkout form has no visible error or confirmation for the terms checkbox, and the alert region stayed empty after submitting. The site should show a clear message if a required field is missing, and should show the order confirmation or a loading state right after "Place order" is clicked.
+Agents told After Mr. Smith to fix: The checkout asks for a single free-text "Shipping address" field and a "Full name" field, with no structured fields for city or postal code, so I had to combine "Pune 411001" into the address line. Splitting the address into separate street, city, and postal code fields would prevent that formatting guesswork.
+Flagsmith on tokens: After Mr. Smith is 32% lower than Before Mr. Smith, with a 100.0% chance it is better.
+Shipped with Flagsmith: agents now get After Mr. Smith. Humans still get Before Mr. Smith.

@@ -82,4 +82,32 @@ Raw data: [run 1](results/ask-agents-run1.json) · [run 2](results/ask-agents-ru
 
 Raw data: [summary](results/our-shop-summary.txt) · [every agent, full detail](results/our-shop-run.json)
 
-We also ran 200 agents on this shop in two Flagsmith experiments. Flagsmith was 99.99% sure the final version cuts tokens, by 45%. All their data is in [results/](results/), written up in [RESULTS.md](results/RESULTS.md).
+### Proved in Flagsmith: 120 agents
+The 8-agent run above is a quick look. To get a verdict from Flagsmith itself, we ran the same comparison with 120 agents, enough for Flagsmith's minimum of 50 per version.
+
+- **Command:** `./mr-smith --agents 30 --metrics tokens --exp-name "Agent-ready checkout: tokens per purchase" --ship`
+- **Flag:** `agent_checkout`. Control = classic; `site_b` = agent-ready (`agent_ready_v2`).
+- **Audience:** the `ai_agents` segment, 50/50. Humans always get classic.
+- **Agents:** 120 Claude Haiku runs through headless Claude Code, 30 per version for each way of seeing (text and screenshots).
+- **Metric:** Agent LLM tokens per agent, sent through Flagsmith's events API. We tracked only this metric in Flagsmith, because its experiment page shows the metric with the lowest id as primary.
+
+![Flagsmith's verdict for the 120-agent experiment](docs/flagsmith-120-agents.png)
+
+**Flagsmith's verdict:** the agent-ready checkout uses **32.0% fewer tokens** (178,827 vs 262,854 per agent; 95% credible interval −44.9% to −19.0%), with a **more than 99% chance** to be best.
+
+| | Classic | Agent-ready |
+|---|---|---|
+| Agents who bought the socks | 55 of 60 | **60 of 60** |
+| Tokens per agent (Mr. Smith's count, finished agents) | 282,930 | **178,827 (37% fewer)** |
+| Steps per agent | 17 | **12 (29% fewer)** |
+| Time per agent | 78 s | **63 s** |
+| Agent score | 69 / 100 | **91 / 100** |
+| Text agents: finished, tokens each | 25 of 30, 167,238 | **30 of 30, 85,195** |
+| Screenshot agents: finished, tokens each | 30 of 30, 379,340 | **30 of 30, 272,458** |
+
+Flagsmith's 32% counts every agent, including the 5 that gave up on classic; Mr. Smith's 37% counts the agents that finished. After the run, Mr. Smith shipped the agent-ready checkout to agents only with a segment override.
+
+Raw data: [summary](results/agent-ready-120-summary.txt) · [every agent, full detail](results/agent-ready-120-run.json) · [Flagsmith's results](results/agent-ready-120-flagsmith-results.json)
+
+### Earlier Flagsmith experiments: 200 agents
+Before that, we ran 200 agents on this shop in two Flagsmith experiments. In the second, Flagsmith was 99.99% sure that visible size buttons cut tokens by 45%. All their data is in [results/](results/), written up in [RESULTS.md](results/RESULTS.md).

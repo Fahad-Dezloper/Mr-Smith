@@ -79,7 +79,21 @@ Booking.com's search never loaded for screenshot agents. Airbnb's suggestion lis
 
 Mr. Smith's agents tell you what to fix. On the old checkout: *"The newsletter 'Wait! 10% off' popup appeared right after I picked a size and blocked the size dropdown."*
 
-We also ran 200 agents on this shop in two Flagsmith experiments. Flagsmith was 99.99% sure the final version cuts tokens, by 45%, and we shipped it with Flagsmith. [Watch it move](docs/before-after.gif) · [Full details and raw data](EXPERIMENTS.md#experiment-2-our-shop-before-and-after-mr-smith)
+**Then we proved it in Flagsmith, with 120 agents.** Same shop, same task, 60 agents on each checkout, half reading text and half looking at screenshots. Flagsmith split them inside the `ai_agents` segment and judged the result on tokens:
+
+![Flagsmith's verdict: the agent-ready checkout uses 32% fewer tokens, more than 99% chance to win, 120 agents](docs/flagsmith-120-agents.png)
+
+| | Classic checkout | Agent-ready checkout |
+|---|---|---|
+| Agents who bought the socks | 55 of 60 | **60 of 60** |
+| Tokens per agent (Flagsmith) | 262,854 | **178,827 (32% fewer, >99% chance to win)** |
+| Steps per agent | 17 | **12 (29% fewer)** |
+| Text agents: tokens each | 167,238 | **85,195 (half)** |
+| Screenshot agents: tokens each | 379,340 | **272,458 (28% fewer)** |
+
+Mr. Smith then shipped the agent-ready checkout to agents only with a Flagsmith segment override. Humans still get the classic site.
+
+Before that, we ran 200 agents in two earlier Flagsmith experiments. In the second, Flagsmith was 99.99% sure that size buttons cut tokens by 45%. [Watch it move](docs/before-after.gif) · [Full details and raw data](EXPERIMENTS.md#experiment-2-our-shop-before-and-after-mr-smith)
 
 ## Try it yourself: one command
 You need Docker and [Claude Code](https://claude.com/claude-code), logged in. Paste this into your terminal:
